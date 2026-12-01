@@ -5,6 +5,7 @@ const express = require("express");   // web server framework
 const session = require("express-session");   // remembers who is logged in
 const crypt = require("crypto");      // built-in Node module for salts and password hashing
 const mysql = require("mysql2");      // MySQL driver
+const { passwordProblem } = require("./passwordRules");   // our rules for new passwords
 
 const app = express();                // creates the web server app
 
@@ -195,6 +196,17 @@ app.post("/register", (req, res) => {
     return res.status(400).send(renderPage(
       "That entry is too long.",
       "Usernames can be up to 50 characters and e-mails up to 255.",
+      "register.html",
+      "Back to register"
+    ));
+  }
+
+  // Check the password rules here on the server, because the browser's checks can be skipped
+  const problem = passwordProblem(plainPass, username, email);
+  if (problem !== "") {
+    return res.status(400).send(renderPage(
+      "Please choose a stronger password.",
+      problem,
       "register.html",
       "Back to register"
     ));

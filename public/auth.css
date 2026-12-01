@@ -233,6 +233,13 @@ body.auth-body {
   transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
 
+/* Small helper text under a box */
+.auth-hint {
+  margin: 6px 0 0;
+  color: var(--auth-muted);
+  font-size: 0.9rem;
+}
+
 /* Border turns blue when hovering over a box */
 .auth-field input:hover {
   border-color: var(--auth-focus);

@@ -25,6 +25,7 @@ If MySQL is not running when the server starts, the pages still load but registe
 
 - `server.js` handles `/register`, `/login`, `/logout` and `/me` (who is logged in).
 - Logins last 2 hours and are kept in memory, so restarting the server logs everyone out.
+- `passwordRules.js` holds the rules for new passwords.
 - `setup.sql` creates the database table.
 - `public/` holds the website (HTML, CSS, JavaScript and images).
 

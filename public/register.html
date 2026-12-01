@@ -72,7 +72,9 @@
           <!-- Password field -->
           <div class="auth-field">
             <label for="password">Password</label>
-            <input type="password" id="password" name="password" autocomplete="new-password" required>
+            <input type="password" id="password" name="password" minlength="10" autocomplete="new-password" aria-describedby="password-hint" required>
+            <!-- Password rules, read out by screen readers with the field (server.js checks them too) -->
+            <p class="auth-hint" id="password-hint">At least 10 characters. Avoid common passwords, your username and your e-mail name.</p>
           </div>
 
           <!-- Submit button -->
