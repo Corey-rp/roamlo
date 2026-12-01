@@ -30,6 +30,9 @@
   --row-alt-bg: #f4f6fa;       /* every other table row */
   --field-border: #76859a;     /* borders on form boxes */
   --calc-line: #2c456b;        /* lines in the calculator table */
+  --button-text: #0b1f3a;      /* navy text on the accent buttons */
+  --accent-hover: #7bbaff;     /* accent buttons when hovered */
+  --delete-border: #ff9a7a;    /* delete button on the navy panel */
 }
 
 /* Dark mode colors */
@@ -364,6 +367,7 @@ table.budget-table tr.featured-trip td {
 
 /* Destination list and days box */
 .calc-field select,
+.calc-field input[type="text"],
 .calc-field input[type="number"] {
   width: 100%;
   min-height: 46px;
@@ -504,6 +508,157 @@ table.budget-table tr.featured-trip td {
   margin: 14px 0 0;
   color: var(--tagline);
   font-size: 0.85rem;
+}
+
+/* ===== Saved budgets ===== */
+/* My budgets link in the navigation */
+.account-link {
+  margin: 0 0 10px;
+}
+
+/* Main action button: navy text on the blue accent */
+.primary-button {
+  display: inline-block;
+  min-height: 44px;
+  padding: 10px 20px;
+  font: inherit;
+  font-weight: bold;
+  color: var(--button-text);
+  text-decoration: none;
+  background-color: var(--accent);
+  border: 0;
+  border-radius: 22px;
+  cursor: pointer;
+}
+
+.primary-button:hover {
+  background-color: var(--accent-hover);
+}
+
+.primary-button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* Outline for people using the keyboard */
+.primary-button:focus-visible,
+.saved-list a:focus-visible {
+  outline: 3px solid var(--link);
+  outline-offset: 2px;
+}
+
+/* Save area under the estimate */
+.save-form,
+.save-login,
+.delete-box {
+  margin: 20px 0 0;
+  padding-top: 20px;
+  border-top: 1px solid var(--calc-line);
+}
+
+/* Text and outlines that sit on the navy panel */
+.calc-results .calc-field {
+  margin-bottom: 14px;
+}
+
+.calc-results label,
+.calc-results a {
+  color: var(--header-text);
+}
+
+.calc-results input:focus-visible,
+.calc-results a:focus-visible,
+.calc-results button:focus-visible,
+.calc-results summary:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* Delete question, closed until it is clicked */
+.delete-box summary {
+  padding: 8px 0;
+  cursor: pointer;
+}
+
+.delete-box p {
+  margin: 4px 0 12px;
+}
+
+.delete-button {
+  min-height: 44px;
+  padding: 8px 18px;
+  font: inherit;
+  font-weight: bold;
+  color: var(--header-text);
+  background-color: transparent;
+  border: 2px solid var(--delete-border);
+  border-radius: 22px;
+  cursor: pointer;
+}
+
+.delete-button:hover {
+  color: var(--button-text);
+  background-color: var(--delete-border);
+}
+
+/* Message after saving changes */
+.saved-note {
+  margin: 0 0 16px;
+  color: var(--goals-text);
+  font-weight: bold;
+}
+
+/* List of saved budgets */
+.saved-list {
+  margin: 16px 0 28px;
+  padding: 0;
+  list-style: none;
+  background-color: var(--card-bg);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+.saved-list li {
+  display: flex;
+  gap: 16px;
+  justify-content: space-between;
+  align-items: center;
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--border);
+}
+
+.saved-list li:last-child {
+  border-bottom: 0;
+}
+
+/* Long names wrap instead of pushing the page wider */
+.saved-text {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.saved-text a {
+  color: var(--link);
+  font-size: 1.1rem;
+  font-weight: bold;
+}
+
+.saved-text p {
+  margin: 2px 0 0;
+  color: var(--muted-text);
+}
+
+.saved-total {
+  margin: 0;
+  color: var(--text);
+  font-size: 1.3rem;
+  font-weight: bold;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Long budget names in the page title */
+header.site-header h1 {
+  overflow-wrap: anywhere;
 }
 
 /* Phones: the estimate moves under the choices, and the sample table gets smaller so it fits */

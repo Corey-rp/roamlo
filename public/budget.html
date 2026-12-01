@@ -12,6 +12,7 @@
   <link rel="stylesheet" href="style.css">    <!-- Links this page to the external CSS file -->
   <script src="script.js"></script>           <!-- Loads the light / dark mode script -->
   <script src="account.js"></script>          <!-- Shows the username and Log out button -->
+  <script src="budgetMath.js"></script>       <!-- Sample costs and budget math -->
   <script src="budget.js"></script>           <!-- Runs the trip budget calculator -->
 </head>
 
@@ -36,8 +37,10 @@
       <!-- Shown by account.js only when someone is logged in -->
       <div class="account-box" hidden>
         <p class="account-name"></p>      <!-- account.js fills in the username -->
+        <p class="account-link"><a href="/budgets">My budgets</a></p>
         <!-- Logging out uses POST so a link on another website cannot log people out -->
         <form action="/logout" method="POST">
+          <input type="hidden" name="csrf">      <!-- account.js fills in the secret form token -->
           <button type="submit" class="logout-button">Log out</button>
         </form>
       </div>
@@ -55,7 +58,7 @@
       <!-- Left side: the traveler's choices -->
       <form class="calc-form">
 
-        <!-- Destination list (each value matches a name in budget.js) -->
+        <!-- Destination list (each value matches a name in budgetMath.js) -->
         <div class="calc-field">
           <label for="calc-destination">Destination</label>
           <select id="calc-destination" name="destination" autocomplete="off">
@@ -117,6 +120,23 @@
 
         <!-- What the number leaves out -->
         <p class="calc-note">Sample estimate with fixed exchange rates. Flights are not included.</p>
+
+        <!-- Shown by account.js when logged in: saves the choices above -->
+        <form class="save-form" action="/budgets" method="POST" hidden>
+          <input type="hidden" name="csrf">      <!-- account.js fills in the secret form token -->
+          <!-- budget.js copies the choices into these -->
+          <input type="hidden" name="destination">
+          <input type="hidden" name="days">
+          <input type="hidden" name="style">
+          <div class="calc-field">
+            <label for="save-name">Budget name (optional)</label>
+            <input type="text" id="save-name" name="name" maxlength="60" autocomplete="off">
+          </div>
+          <button type="submit" class="primary-button">Save budget</button>
+        </form>
+
+        <!-- Shown by account.js when logged out -->
+        <p class="save-login" hidden><a href="login.html">Log in</a> to save this budget.</p>
       </div>
     </section>
 
@@ -147,8 +167,9 @@
     <!-- Shows the current development status of the project -->
     <p class="p-status">
     The calculator above lets travelers adjust the destination, trip length,
-    and spending style to see a daily and total trip budget. Future versions
-    will save those budgets and use live exchange rates.
+    and spending style to see a daily and total trip budget. Logged in
+    travelers can save those budgets. Future versions will use live exchange
+    rates.
     </p>
 
     <!-- List explaining how daily trip budgets are estimated -->
@@ -159,7 +180,8 @@
     <li>Typical daily spending for food and local transportation</li>
     <li>Estimated activity and entertainment expenses</li>
     <li>Costs displayed in both local currency and U.S. dollars</li>
-    <li>Future support for saved budgets and live exchange rates</li>
+    <li>Saved budgets for logged in travelers</li>
+    <li>Future support for live exchange rates</li>
     </ul>
 
     <!-- Table showing sample daily budgets for different destinations -->

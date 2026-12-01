@@ -6,14 +6,43 @@ const session = require("express-session");   // remembers who is logged in
 const crypt = require("crypto");      // built-in Node module for salts and password hashing
 const mysql = require("mysql2");      // MySQL driver
 const { passwordProblem } = require("./passwordRules");   // our rules for new passwords
+const security = require("./security");   // page headers, form protection, login limits
+const budgetRoutes = require("./budgetRoutes");   // saved budgets
 
 const app = express();                // creates the web server app
+app.disable("x-powered-by");          // do not advertise which software we use
+
+const port = Number(process.env.PORT) || 3000;
 
 // ===== Middleware =====
+// Adds the security headers to every page and file
+app.use(security.securityHeaders);
+
+// Refuses requests that are not for our own address
+app.use((req, res, next) => {
+  if (!security.isOurHost(req, port)) {
+    return res.status(421).type("text").send("This address is not RoamLo.");
+  }
+  next();
+});
+
 // Reads form data sent with method="POST" into req.body
 app.use(express.urlencoded({ extended: false }));
 // Serves every file in the public folder (index.html, login.html, style.css, images...)
 app.use(express.static("public"));
+
+// Refuses forms sent from other websites (renderPage is further down this file)
+app.use((req, res, next) => {
+  if (req.method !== "GET" && req.method !== "HEAD" && !security.isFromOurSite(req)) {
+    return res.status(403).send(renderPage(
+      "That form did not come from RoamLo.",
+      "Nothing was changed.",
+      "/index.html",
+      "Back to home"
+    ));
+  }
+  next();
+});
 
 // ===== Sessions =====
 // A session is how the server remembers someone between pages. The browser only holds a
@@ -27,8 +56,8 @@ const sessionCookie = {
 
 app.use(session({
   name: sessionCookieName,
-  // Signs the cookie so a changed ID is rejected. A new random secret each start is fine
-  // here because the sessions are in memory and are lost on restart anyway.
+  // Signs the cookie so a changed ID is rejected. npm run setup saves a secret in .env.
+  // Without one, a new random secret each start is fine because sessions are in memory anyway.
   secret: process.env.SESSION_SECRET || crypt.randomBytes(32).toString("hex"),
   resave: false,               // do not save again when nothing changed
   saveUninitialized: false,    // no cookie until someone logs in
@@ -44,14 +73,20 @@ app.use((req, res, next) => {
 });
 
 // ===== Database connection =====
-// The MySQL root password comes from an environment variable so it is never saved in the code
-const pass = process.env.ROOTPASS;
+// Passwords come from environment variables (or the private .env file), never from the code.
+// DBPASS belongs to the limited user made by npm run setup. The site never runs as MySQL root.
+if (!process.env.DBPASS) {
+  console.log("DBPASS is missing. Run npm run setup once, then start the site with npm start.");
+  process.exit(1);
+}
+delete process.env.ROOTPASS;   // forget the root password if it was set in this window
+
 const conn = mysql.createConnection({
   host: "localhost",
-  user: "root",
-  password: pass,
+  user: "roamlo_app",
+  password: process.env.DBPASS,
   database: "roamlo",
-  port: 3306
+  port: Number(process.env.DBPORT) || 3306
 });
 
 // Try to connect once at startup. If MySQL is not running, log it and keep serving pages.
@@ -80,6 +115,9 @@ const hashDigest = "sha512";
 function hashPassword(plainPass, salt) {
   return crypt.pbkdf2Sync(plainPass, salt, hashRounds, hashLength, hashDigest).toString("hex");
 }
+
+// Used when a username does not exist, so that case takes as long as a wrong password
+const dummySalt = crypt.randomBytes(16).toString("hex");
 
 // ===== HTML helpers =====
 // Makes user-typed text safe to put inside HTML (stops <script> tags and similar)
@@ -261,8 +299,21 @@ app.post("/login", (req, res) => {
     "Try again"
   ));
 
-  // Empty fields count as a failed login
-  if (username === "" || plainPass === "") {
+  // Message used after too many wrong passwords
+  const sendTooMany = () => res.status(429).set("Retry-After", "900").send(renderPage(
+    "Too many failed logins.",
+    "Please wait 15 minutes and try again.",
+    "/login.html",
+    "Back to login"
+  ));
+
+  // Too many failures from this address: stop before doing any work
+  if (security.isAddressBlocked(req)) {
+    return sendTooMany();
+  }
+
+  // Empty or impossible values can never be right, so there is no password to check or count
+  if (username === "" || plainPass === "" || username.length > 50) {
     return sendIncorrect();
   }
 
@@ -275,13 +326,21 @@ app.post("/login", (req, res) => {
         return sendServerError(res, err, "login.html");
       }
 
+      // Count failures per account. The ID is used so "Corey" and "corey" share one count.
+      const user = result[0];
+      const account = user ? "id:" + user.id : "name:" + username.toLowerCase();
+      if (security.isAccountBlocked(req, account) || security.isAddressBlocked(req)) {
+        return sendTooMany();
+      }
+
       // No user with that name
-      if (result.length === 0) {
+      if (!user) {
+        hashPassword(plainPass, dummySalt);   // same amount of work as a real check
+        security.recordFailure(req, account);
         return sendIncorrect();
       }
 
       // Hash the typed password with this user's saved salt, then compare the two hashes
-      const user = result[0];
       const typedHash = Buffer.from(hashPassword(plainPass, user.salt), "hex");
       const savedHash = Buffer.from(user.password_hash, "hex");
 
@@ -290,8 +349,10 @@ app.post("/login", (req, res) => {
         crypt.timingSafeEqual(typedHash, savedHash);
 
       if (!matches) {
+        security.recordFailure(req, account);
         return sendIncorrect();
       }
+      security.clearFailures(req, account);
 
       // Start a brand new session ID at login, so an ID someone knew beforehand is useless
       req.session.regenerate(sessionErr => {
@@ -303,6 +364,7 @@ app.post("/login", (req, res) => {
         req.session.userId = user.id;
         req.session.username = user.username;
         req.session.loginAt = Date.now();   // used for the 2 hour limit
+        req.session.csrfToken = security.newToken();   // secret token for this person's forms
 
         // Success message required by the assignment (username is escaped before going into HTML)
         res.send(renderPage(
@@ -322,7 +384,8 @@ app.get("/me", (req, res) => {
   res.set("Cache-Control", "no-store");   // never reuse an old answer after logging in or out
 
   if (req.session.userId) {
-    return res.json({ loggedIn: true, username: req.session.username });
+    // Other websites cannot read this answer, so the form token stays secret
+    return res.json({ loggedIn: true, username: req.session.username, csrfToken: req.session.csrfToken });
   }
   res.json({ loggedIn: false });
 });
@@ -330,6 +393,16 @@ app.get("/me", (req, res) => {
 // ===== Logout route =====
 // Receives the Log out button's form
 app.post("/logout", (req, res) => {
+  // Only this person's own Log out button has the right token
+  if (req.session.userId && !security.hasValidToken(req)) {
+    return res.status(403).send(renderPage(
+      "That form has expired.",
+      "You are still logged in. Go back to home, refresh the page and try again.",
+      "/index.html",
+      "Back to home"
+    ));
+  }
+
   // Delete the session on the server, so the old cookie stops working everywhere
   req.session.destroy(err => {
     if (err) {
@@ -347,6 +420,9 @@ app.post("/logout", (req, res) => {
   });
 });
 
+// ===== Saved budgets =====
+app.use("/budgets", budgetRoutes({ conn, escapeHtml, renderPage, sendServerError }));
+
 // ===== Error handler =====
 // Catches anything unexpected, so visitors see a friendly page and never our file paths.
 // Express knows this is an error handler because it has four parameters.
@@ -354,10 +430,20 @@ app.use((err, req, res, next) => {
   if (res.headersSent) {
     return next(err);   // a page is already on its way, so let Express close it
   }
+  // A broken link or a form that is too big is the sender's mistake, not a server problem
+  if (err.status >= 400 && err.status < 500) {
+    return res.status(err.status).send(renderPage(
+      "That request did not work.",
+      "Please check the link or form and try again.",
+      "/index.html",
+      "Back to home"
+    ));
+  }
   sendServerError(res, err, "/index.html");
 });
 
 // ===== Start the server =====
-app.listen(3000, () => {
-  console.log("RoamLo is running at http://localhost:3000");
+// 127.0.0.1 means only this computer can connect, not others on the same Wi-Fi
+app.listen(port, "127.0.0.1", () => {
+  console.log("RoamLo is running at http://localhost:" + port);
 });

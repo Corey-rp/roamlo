@@ -21,6 +21,19 @@ function updateAccountNav() {
       // Show one or the other: the Log in link, or the name with the Log out button
       loginLink.hidden = account.loggedIn;
       accountBox.hidden = !account.loggedIn;
+
+      // Every form that changes something sends this secret token back
+      document.querySelectorAll('input[name="csrf"]').forEach(function (field) {
+        field.value = account.csrfToken || "";
+      });
+
+      // budget.html only: the save form, or a link to log in
+      document.querySelectorAll(".save-form").forEach(function (form) {
+        form.hidden = !account.loggedIn;
+      });
+      document.querySelectorAll(".save-login").forEach(function (text) {
+        text.hidden = account.loggedIn;
+      });
     })
     .catch(function () {
       // The server could not be reached, so leave the navigation as it is

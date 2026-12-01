@@ -1,63 +1,4 @@
-// Trip budget calculator for budget.html
-
-// ===== Sample data =====
-// Daily costs for one person in local currency, for a "standard" trip.
-// Each destination adds up to the daily cost in the Sample Trip Budgets table.
-// perDollar is how much local currency one U.S. dollar buys (a fixed sample rate, not live).
-var destinations = {
-  tokyo:        { name: "Tokyo, Japan", symbol: "¥", perDollar: 151.5, lodging: 5500, food: 2500, transport: 1500, activities: 1500 },
-  seoul:        { name: "Seoul, South Korea", symbol: "₩", perDollar: 1370, lodging: 40000, food: 22000, transport: 8000, activities: 15000 },
-  amsterdam:    { name: "Amsterdam, Netherlands", symbol: "€", perDollar: 0.93, lodging: 42, food: 27, transport: 10, activities: 16 },
-  santodomingo: { name: "Santo Domingo, Dominican Republic", symbol: "RD$", perDollar: 58.7, lodging: 1600, food: 1100, transport: 400, activities: 600 }
-};
-
-// How much each spending style changes every category (1 = same as standard)
-var styles = {
-  saver:    { name: "Saver", lodging: 0.6, food: 0.75, transport: 0.9, activities: 0.5 },
-  standard: { name: "Standard", lodging: 1, food: 1, transport: 1, activities: 1 },
-  splurge:  { name: "Splurge", lodging: 2.5, food: 2, transport: 1.8, activities: 2 }
-};
-
-// The four categories, in the order they are shown
-var categories = [
-  { key: "lodging", label: "Lodging" },
-  { key: "food", label: "Food" },
-  { key: "transport", label: "Local transport" },
-  { key: "activities", label: "Activities" }
-];
-
-// Trip length limits (the same numbers are on the input in budget.html)
-var minDays = 1;
-var maxDays = 60;
-
-// ===== The math =====
-// Works out a trip budget. It only does math, so it never touches the page.
-function calculateBudget(destinationKey, styleKey, days) {
-  var place = destinations[destinationKey];
-  var style = styles[styleKey];
-  var budget = { dailyLocal: 0, dailyUsd: 0, tripLocal: 0, tripUsd: 0, rows: [] };
-
-  categories.forEach(function (category) {
-    // Round each day first, then multiply, so the rows always add up to the totals shown
-    var exactLocal = place[category.key] * style[category.key];
-    var dailyLocal = Math.round(exactLocal);
-    var dailyUsd = Math.round(exactLocal / place.perDollar);
-    var row = { label: category.label, tripLocal: dailyLocal * days, tripUsd: dailyUsd * days };
-
-    budget.rows.push(row);
-    budget.dailyLocal += dailyLocal;
-    budget.dailyUsd += dailyUsd;
-    budget.tripLocal += row.tripLocal;
-    budget.tripUsd += row.tripUsd;
-  });
-
-  return budget;
-}
-
-// Turns 11000 into "¥11,000"
-function formatMoney(symbol, amount) {
-  return symbol + amount.toLocaleString("en-US");
-}
+// Runs the calculator on budget.html (the costs and math are in budgetMath.js)
 
 // ===== The page =====
 document.addEventListener("DOMContentLoaded", function () {
@@ -67,6 +8,8 @@ document.addEventListener("DOMContentLoaded", function () {
   var numbers = document.querySelector(".calc-numbers");
   var emptyMessage = document.querySelector(".calc-empty");
   var table = document.querySelector(".calc-table");
+  var saveForm = document.querySelector(".save-form");
+  var saveButton = saveForm.querySelector("button");
   var tableBody = document.querySelector(".calc-table tbody");
 
   // Puts text into one element on the page
@@ -88,6 +31,7 @@ document.addEventListener("DOMContentLoaded", function () {
     numbers.hidden = !daysAreValid;
     table.hidden = !daysAreValid;
     emptyMessage.hidden = daysAreValid;
+    saveButton.disabled = !daysAreValid;
     if (!daysAreValid) {
       return;
     }
@@ -96,6 +40,11 @@ document.addEventListener("DOMContentLoaded", function () {
     var styleKey = form.elements.style.value;
     var place = destinations[destinationKey];
     var budget = calculateBudget(destinationKey, styleKey, days);
+
+    // Copy the choices into the save form (the server checks them again and works out the cost itself)
+    saveForm.elements.destination.value = destinationKey;
+    saveForm.elements.days.value = days;
+    saveForm.elements.style.value = styleKey;
 
     // Big total and the sentence under it
     setText(".calc-total", "$" + budget.tripUsd.toLocaleString("en-US"));

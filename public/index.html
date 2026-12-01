@@ -35,8 +35,10 @@
       <!-- Shown by account.js only when someone is logged in -->
       <div class="account-box" hidden>
         <p class="account-name"></p>      <!-- account.js fills in the username -->
+        <p class="account-link"><a href="/budgets">My budgets</a></p>
         <!-- Logging out uses POST so a link on another website cannot log people out -->
         <form action="/logout" method="POST">
+          <input type="hidden" name="csrf">      <!-- account.js fills in the secret form token -->
           <button type="submit" class="logout-button">Log out</button>
         </form>
       </div>

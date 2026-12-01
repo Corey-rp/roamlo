@@ -3,3 +3,6 @@ node_modules/
 
 # Verification screenshots
 screenshots/
+
+# Private passwords and secrets
+.env

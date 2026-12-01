@@ -4,8 +4,12 @@
   "description": "RoamLo travel budget class website with login and registration",
   "main": "server.js",
   "private": true,
+  "engines": {
+    "node": ">=22.9"
+  },
   "scripts": {
-    "start": "node server.js"
+    "start": "node --env-file-if-exists=.env server.js",
+    "setup": "node --env-file-if-exists=.env setup.js"
   },
   "dependencies": {
     "express": "^4.21.2",
