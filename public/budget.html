@@ -12,6 +12,7 @@
   <link rel="stylesheet" href="style.css">    <!-- Links this page to the external CSS file -->
   <script src="script.js"></script>           <!-- Loads the light / dark mode script -->
   <script src="account.js"></script>          <!-- Shows the username and Log out button -->
+  <script src="budget.js"></script>           <!-- Runs the trip budget calculator -->
 </head>
 
 <body>
@@ -42,6 +43,83 @@
       </div>
     </nav>
 
+    <!-- Trip budget calculator: budget.js reads the form and fills in the results -->
+    <h2 id="calc-heading">Plan Your Trip Budget</h2>
+
+    <!-- Shown only when JavaScript is turned off -->
+    <noscript><p>The calculator needs JavaScript. The sample budgets below work without it.</p></noscript>
+
+    <!-- Hidden until budget.js is ready, so nobody sees a form that does nothing -->
+    <section class="calc" aria-labelledby="calc-heading" hidden>
+
+      <!-- Left side: the traveler's choices -->
+      <form class="calc-form">
+
+        <!-- Destination list (each value matches a name in budget.js) -->
+        <div class="calc-field">
+          <label for="calc-destination">Destination</label>
+          <select id="calc-destination" name="destination" autocomplete="off">
+            <option value="tokyo">Tokyo, Japan</option>
+            <option value="seoul">Seoul, South Korea</option>
+            <option value="amsterdam">Amsterdam, Netherlands</option>
+            <option value="santodomingo">Santo Domingo, Dominican Republic</option>
+          </select>
+        </div>
+
+        <!-- Trip length -->
+        <div class="calc-field">
+          <label for="calc-days">Trip length in days</label>
+          <input type="number" id="calc-days" name="days" min="1" max="60" step="1" value="7" inputmode="numeric" autocomplete="off" aria-describedby="calc-days-error">
+          <p class="calc-error" id="calc-days-error" role="alert"></p>      <!-- budget.js explains a bad number here -->
+        </div>
+
+        <!-- Spending style: only one can be picked -->
+        <fieldset class="calc-field calc-styles">
+          <legend>Spending style</legend>
+          <label><input type="radio" name="style" value="saver" autocomplete="off"> <span><strong>Saver</strong> Hostels, street food, free sights</span></label>
+          <label><input type="radio" name="style" value="standard" autocomplete="off" checked> <span><strong>Standard</strong> Simple hotels, casual meals</span></label>
+          <label><input type="radio" name="style" value="splurge" autocomplete="off"> <span><strong>Splurge</strong> Nicer hotels, restaurants, tours</span></label>
+        </fieldset>
+      </form>
+
+      <!-- Right side: the estimate -->
+      <div class="calc-results">
+
+        <!-- Read out by screen readers when the numbers change -->
+        <div aria-live="polite" aria-atomic="true">
+          <div class="calc-numbers">
+            <p class="calc-label">Estimated total per person</p>
+            <p class="calc-total"></p>
+            <p class="calc-summary"></p>
+            <p class="calc-daily"></p>
+          </div>
+          <p class="calc-empty" hidden>Enter a trip length to see your estimate.</p>      <!-- Shown when the days are not valid -->
+        </div>
+
+        <!-- Cost of each category for the whole trip -->
+        <table class="calc-table" aria-label="Cost by category">
+          <thead>
+            <tr>
+              <th scope="col">Whole trip</th>
+              <th scope="col">Local</th>
+              <th scope="col">USD</th>
+            </tr>
+          </thead>
+          <tbody></tbody>      <!-- budget.js adds one row for each category -->
+          <tfoot>
+            <tr>
+              <th scope="row">Total</th>
+              <td class="calc-total-local"></td>
+              <td class="calc-total-usd"></td>
+            </tr>
+          </tfoot>
+        </table>
+
+        <!-- What the number leaves out -->
+        <p class="calc-note">Sample estimate with fixed exchange rates. Flights are not included.</p>
+      </div>
+    </section>
+
     <!-- Main image showing a sample budget calculator -->
     <!-- budget.html -->
     <img
@@ -68,9 +146,9 @@
 
     <!-- Shows the current development status of the project -->
     <p class="p-status">
-    Future versions will allow travelers to adjust factors such as trip
-    length, destination, and spending style. RoamLo will then calculate a
-    more personalized daily and total trip budget based on those choices.
+    The calculator above lets travelers adjust the destination, trip length,
+    and spending style to see a daily and total trip budget. Future versions
+    will save those budgets and use live exchange rates.
     </p>
 
     <!-- List explaining how daily trip budgets are estimated -->
@@ -81,7 +159,7 @@
     <li>Typical daily spending for food and local transportation</li>
     <li>Estimated activity and entertainment expenses</li>
     <li>Costs displayed in both local currency and U.S. dollars</li>
-    <li>Future support for personalized budgets and live exchange rates</li>
+    <li>Future support for saved budgets and live exchange rates</li>
     </ul>
 
     <!-- Table showing sample daily budgets for different destinations -->

@@ -28,11 +28,14 @@
   --card-bg: #ffffff;          /* list box and table background */
   --border: #d7dee8;           /* borders on the list box and table */
   --row-alt-bg: #f4f6fa;       /* every other table row */
+  --field-border: #76859a;     /* borders on form boxes */
+  --calc-line: #2c456b;        /* lines in the calculator table */
 }
 
 /* Dark mode colors */
 /* script.js adds data-theme="dark" to the <html> tag, which swaps in these values */
 html[data-theme="dark"] {
+  color-scheme: dark;          /* lists, scrollbars and number arrows match */
   --page-bg: #0f1724;
   --text: #dbe3ee;
   --header-bg: #08162b;
@@ -52,6 +55,8 @@ html[data-theme="dark"] {
   --card-bg: #16202e;
   --border: #2a3a52;
   --row-alt-bg: #1a2638;
+  --field-border: #64799a;
+  --calc-line: #24395a;
 }
 
 /* Base page styling */
@@ -309,6 +314,223 @@ table.budget-table tr.featured-trip td {
   background-color: var(--note-bg);
   color: var(--note-text);
   font-weight: bold;
+}
+
+/* ===== Trip budget calculator ===== */
+/* Two columns: the choices on the left, the estimate on the right */
+.calc {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  margin: 16px 0 32px;
+  background-color: var(--card-bg);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+/* Lets the columns shrink instead of pushing the page wider */
+.calc-form,
+.calc-results {
+  min-width: 0;
+  padding: 24px;
+}
+
+/* Navy panel, like the site header */
+.calc-results {
+  color: var(--header-text);
+  background-color: var(--header-bg);
+}
+
+/* Each question in the form */
+.calc-field {
+  margin: 0 0 20px;
+  padding: 0;
+  border: 0;
+}
+
+.calc-field:last-child {
+  margin-bottom: 0;
+}
+
+/* Question text above each box */
+.calc-field > label,
+.calc-field legend {
+  display: block;
+  margin-bottom: 6px;
+  padding: 0;
+  color: var(--box-text);
+  font-weight: bold;
+}
+
+/* Destination list and days box */
+.calc-field select,
+.calc-field input[type="number"] {
+  width: 100%;
+  min-height: 46px;
+  padding: 10px 12px;
+  font: inherit;
+  color: var(--text);
+  background-color: var(--page-bg);
+  border: 1px solid var(--field-border);
+  border-radius: 8px;
+}
+
+/* Long destination names get as much room as possible */
+.calc-field select {
+  padding-left: 8px;
+  padding-right: 4px;
+  text-overflow: ellipsis;
+}
+
+/* Outline for people using the keyboard */
+.calc-field select:focus-visible,
+.calc-field input:focus-visible {
+  outline: 3px solid var(--link);
+  outline-offset: 2px;
+}
+
+/* Days box when the number is not allowed */
+.calc-field input[aria-invalid="true"] {
+  border-color: var(--warning-text);
+}
+
+/* Message under the days box, takes no space when empty */
+.calc-error {
+  margin: 6px 0 0;
+  color: var(--warning-text);
+  font-size: 0.9rem;
+}
+
+.calc-error:empty {
+  display: none;
+}
+
+/* One spending style choice, the whole row can be clicked */
+.calc-styles label {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  margin: 0;
+  padding: 8px 0;
+  font-weight: normal;
+  cursor: pointer;
+}
+
+.calc-styles input {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin: 3px 0 0;
+  accent-color: var(--link);
+}
+
+/* Style name on its own line above the description */
+.calc-styles span {
+  color: var(--muted-text);
+  font-size: 0.9rem;
+}
+
+.calc-styles strong {
+  display: block;
+  color: var(--text);
+  font-size: 1rem;
+}
+
+/* Small label above the big number */
+.calc-label {
+  margin: 0;
+  color: var(--tagline);
+}
+
+/* The big total */
+.calc-total {
+  margin: 2px 0 6px;
+  font-size: 3rem;
+  font-weight: bold;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+
+.calc-summary,
+.calc-daily,
+.calc-empty {
+  margin: 0;
+}
+
+.calc-daily {
+  color: var(--tagline);
+}
+
+/* Category table */
+.calc-table {
+  width: 100%;
+  margin: 20px 0 0;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+.calc-table th,
+.calc-table td {
+  padding: 9px 0 9px 10px;
+  text-align: right;
+  border-bottom: 1px solid var(--calc-line);
+}
+
+/* Category names line up on the left */
+.calc-table th:first-child {
+  padding-left: 0;
+  text-align: left;
+}
+
+.calc-table thead th {
+  color: var(--tagline);
+  font-size: 0.85rem;
+  font-weight: normal;
+}
+
+.calc-table tbody th {
+  font-weight: normal;
+}
+
+/* Total row */
+.calc-table tfoot th,
+.calc-table tfoot td {
+  font-weight: bold;
+  border-bottom: 0;
+}
+
+/* Fine print under the table */
+.calc-note {
+  margin: 14px 0 0;
+  color: var(--tagline);
+  font-size: 0.85rem;
+}
+
+/* Phones: the estimate moves under the choices, and the sample table gets smaller so it fits */
+@media (max-width: 700px) {
+  .calc {
+    grid-template-columns: 1fr;
+  }
+
+  .calc-form,
+  .calc-results {
+    padding: 20px 16px;
+  }
+
+  table.budget-table {
+    font-size: 0.8rem;
+  }
+
+  table.budget-table th,
+  table.budget-table td {
+    padding: 8px 6px;
+  }
+
+  /* The currency column is hidden because the local cost already shows its symbol */
+  table.budget-table th:nth-child(2),
+  table.budget-table td:nth-child(2) {
+    display: none;
+  }
 }
 
 /* Footer styling */
