@@ -71,6 +71,9 @@ document.addEventListener("DOMContentLoaded", function () {
     // Totals at the bottom of the table
     setText(".calc-total-local", formatMoney(place.symbol, budget.tripLocal));
     setText(".calc-total-usd", formatMoney("$", budget.tripUsd));
+
+    // Tell converter.js, which shows the total at today's exchange rate
+    document.dispatchEvent(new CustomEvent("budgetchange", { detail: { tripLocal: budget.tripLocal, currency: place.currency } }));
   }
 
   // Update whenever anything in the form changes
@@ -80,6 +83,13 @@ document.addEventListener("DOMContentLoaded", function () {
   form.addEventListener("submit", function (event) {
     event.preventDefault();
   });
+
+  // The landing page links here with a place already chosen, for example budget.html?destination=seoul
+  // Only places on our list are used, anything else in the link is ignored
+  var linkedPlace = new URLSearchParams(location.search).get("destination");
+  if (linkedPlace !== null && Object.hasOwn(destinations, linkedPlace)) {
+    form.elements.destination.value = linkedPlace;
+  }
 
   // Show a budget right away
   updateBudget();

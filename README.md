@@ -18,7 +18,7 @@ A travel budget class website with a login and registration system (Node.js, Exp
    ```
 4. Open http://localhost:3000/register.html to make an account, then log in at http://localhost:3000/login.html.
 
-If MySQL is not running when the server starts, the pages still load but register and login show an error page. Start MySQL, then restart the server with `npm start`.
+If MySQL is not running, the pages still load but register and login show an error page. They work again once MySQL is back.
 
 ## Files
 
@@ -30,6 +30,9 @@ If MySQL is not running when the server starts, the pages still load but registe
 - `setup.js` does the one-time MySQL setup.
 - `public/budgetMath.js` holds the sample costs and math, and `public/budget.js` runs the calculator.
 - `setup.sql` creates the database tables.
+- `rates.js` gets live exchange rates from [Frankfurter](https://frankfurter.dev), with [ExchangeRate-API](https://www.exchangerate-api.com) as a backup. `public/converter.js` shows them.
+- `public/site.css` is the shared look, and `public/home.css` and `public/home.js` are for the landing page.
+- `tests/` holds the tests. Run them with `npm test`. They use a temporary MySQL server and never touch your real data.
 - `public/` holds the website (HTML, CSS, JavaScript and images).
 
-Photo on the login and register pages by [paws and prints](https://unsplash.com/@paws_and_prints) on [Unsplash](https://unsplash.com/photos/turquoise-ocean-meets-a-lush-green-coastline-with-sandy-beaches-8_nE3qRtNGc).
+The coast, Tokyo and Seoul pictures were made with AI (OpenAI image generation through the Codex CLI) and do not show real locations.

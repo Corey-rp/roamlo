@@ -114,6 +114,38 @@ function recordFailure(req, account) {
   addFailure(accountKey(req, account));
 }
 
+// ===== Sign-up limit =====
+const signUpWindow = 60 * 60 * 1000;   // 1 hour in milliseconds
+const maxSignUps = 10;                 // new accounts from one address in that time
+const maxTries = 30;                   // tries from one address in that time, taken names included
+const signUps = new Map();             // address -> { count, tries, start }
+
+// Counts a new account, and says whether this address is still within the limit
+function allowSignUp(req) {
+  const now = Date.now();
+  for (const [address, entry] of signUps) {
+    if (now - entry.start >= signUpWindow) {
+      signUps.delete(address);   // forget old ones
+    }
+  }
+  const entry = signUps.get(req.ip) || { count: 0, tries: 0, start: now };
+  if (entry.count >= maxSignUps || entry.tries >= maxTries) {
+    return false;
+  }
+  entry.count += 1;
+  entry.tries += 1;
+  signUps.set(req.ip, entry);
+  return true;
+}
+
+// Gives the sign-up back when no account was made, for example when the name was taken
+function undoSignUp(req) {
+  const entry = signUps.get(req.ip);
+  if (entry && entry.count > 0) {
+    entry.count -= 1;
+  }
+}
+
 // A correct password clears that account's count
 function clearFailures(req, account) {
   failures.delete(accountKey(req, account));
@@ -121,5 +153,5 @@ function clearFailures(req, account) {
 
 module.exports = {
   securityHeaders, isOurHost, isFromOurSite, newToken, hasValidToken,
-  isAddressBlocked, isAccountBlocked, recordFailure, clearFailures
+  allowSignUp, undoSignUp, isAddressBlocked, isAccountBlocked, recordFailure, clearFailures
 };

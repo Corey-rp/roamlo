@@ -1,0 +1,498 @@
+/* Shared look for Home, Trip budgets, My budgets and About: variables, top bar, page header, buttons, footer */
+/* Pages load style.css first, so its color variables and form styles still apply */
+
+/* ===== Look variables ===== */
+/* Light mode colors (the default) */
+:root {
+  --home-bg: #f7f9fc;                  /* page background */
+  --home-text: #0b1f3a;                /* headings and main text */
+  --home-muted: #4d5b6e;               /* softer text */
+  --home-line: #cfd8e4;                /* thin lines */
+  --home-link: #175bb0;                /* links and focus outlines on the page background */
+  --home-on-photo: #f5f8fc;            /* off-white text on the photo and navy band */
+  --home-on-navy-muted: #b7c8de;       /* softer text on the navy band */
+  --home-navy: #0b1f3a;                /* navy band */
+  --home-navy-line: #2c456b;           /* lines on the navy band */
+  --home-photo-base: #16405c;          /* shown behind the photo while it loads */
+  --home-shade-top: rgba(8, 22, 43, 0.72);      /* shade over the top of the photo */
+  --home-shade-sky: rgba(8, 22, 43, 0.2);       /* shade over the sky */
+  --home-shade-middle: rgba(8, 22, 43, 0.1);   /* shade behind the wordmark */
+  --home-shade-bottom: rgba(8, 22, 43, 0.15);   /* shade over the water */
+  --home-shade-text: rgba(8, 22, 43, 0.52);     /* extra shade right behind the words */
+  --home-shade-clear: rgba(8, 22, 43, 0);       /* where that shade fades out */
+  --page-shade-top: rgba(8, 22, 43, 0.8);      /* shade over the photo strip, top */
+  --page-shade-bottom: rgba(8, 22, 43, 0.55);    /* shade over the photo strip, bottom */
+  --home-toggle-bg: rgba(8, 22, 43, 0.6);       /* backing for buttons on the photo */
+  --home-font: "Outfit", "Segoe UI", Arial, sans-serif;
+  --home-pill: 999px;                  /* every button is a pill */
+  --home-gutter: 72px;                 /* space at the page sides */
+}
+
+/* Dark mode colors */
+html[data-theme="dark"] {
+  --home-bg: #0f1724;
+  --home-text: #e3ecf7;
+  --home-muted: #a9b8cc;
+  --home-line: #2a3a52;
+  --home-link: #8cc4ff;
+  --home-navy: #08162b;
+  --home-navy-line: #24395a;
+}
+
+/* ===== Page ===== */
+body.site-body {
+  font-family: var(--home-font);
+  background-color: var(--home-bg);
+  color: var(--home-text);
+}
+
+.home-body main {
+  max-width: none;
+  padding: 0;
+}
+
+/* Outline for people using the keyboard */
+.site-body a:focus-visible,
+.site-body button:focus-visible {
+  outline: 3px solid var(--home-link);
+  outline-offset: 3px;
+}
+
+.home-hero a:focus-visible,
+.home-hero button:focus-visible,
+.page-head a:focus-visible,
+.page-head button:focus-visible,
+.home-styles a:focus-visible {
+  outline-color: var(--home-on-photo);
+}
+
+/* Form boxes and drop-down lists use the page font */
+.site-body button,
+.site-body input,
+.site-body select {
+  font-family: var(--home-font);
+}
+
+/* ===== Top bar ===== */
+.home-top {
+  position: relative;      /* sits above the photo and its shade */
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 28px;
+  align-items: center;
+  padding: 24px var(--home-gutter);
+}
+
+.home-top a {
+  color: var(--home-on-photo);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.home-top a:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+/* Page links on the left push everything else to the right */
+.home-links {
+  display: flex;
+  gap: 28px;
+  align-items: baseline;
+  margin-right: auto;
+}
+
+/* Username, My budgets and Log out in one row */
+.home-top .account-box {
+  display: flex;
+  gap: 20px;
+  align-items: center;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.home-top .account-box p {
+  margin: 0;
+}
+
+/* Long usernames are cut short with dots */
+.home-top .account-name {
+  max-width: 220px;
+  overflow: hidden;
+  color: var(--home-on-photo);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Log out and the theme toggle match */
+.home-top .logout-button,
+.home-top .theme-toggle {
+  min-height: 38px;
+  margin: 0;
+  padding: 6px 16px;
+  font-weight: 600;
+  color: var(--home-on-photo);
+  background-color: var(--home-toggle-bg);
+  border: 1px solid var(--home-on-photo);
+  border-radius: var(--home-pill);
+}
+
+.home-top .logout-button:hover,
+.home-top .theme-toggle:hover {
+  color: var(--button-text);
+  background-color: var(--home-on-photo);
+}
+
+/* RoamLo name that links home, on the inner pages */
+.home-top .home-name {
+  font-size: 1.35rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+/* Underline shows which page you are on */
+.home-top a[aria-current="page"] {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 6px;
+}
+
+/* Main button, used on Home */
+.home-button {
+  display: inline-flex;
+  gap: 12px;
+  align-items: center;
+  min-height: 54px;
+  padding: 12px 30px;
+  color: var(--button-text);
+  font-size: 1.1rem;
+  font-weight: 600;
+  text-decoration: none;
+  background-color: var(--accent);
+  border-radius: var(--home-pill);
+  transition: background-color 0.15s ease;
+}
+
+.home-button:hover {
+  background-color: var(--accent-hover);
+}
+
+/* ===== Page header on the inner pages ===== */
+/* A photo strip with the top bar and the page title */
+.page-head {
+  position: relative;
+  overflow: hidden;
+  color: var(--home-on-photo);
+  background-color: var(--home-photo-base);
+}
+
+.page-head-photo {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* Navy shade so the white text is readable */
+.page-head-shade {
+  position: absolute;
+  inset: 0;
+  background-image: linear-gradient(var(--page-shade-top), var(--page-shade-bottom));
+}
+
+/* Title and the line under it */
+.page-title {
+  position: relative;
+  max-width: 1440px;
+  margin: 0 auto;
+  padding: 72px var(--home-gutter) 56px;
+}
+
+.page-title h1 {
+  margin: 0;
+  font-size: clamp(2.5rem, 5.5vw, 4.5rem);
+  font-weight: 700;
+  line-height: 1.04;
+  letter-spacing: -0.02em;
+  overflow-wrap: anywhere;
+}
+
+.page-title p {
+  margin: 12px 0 0;
+  font-size: clamp(1.1rem, 1.6vw, 1.35rem);
+}
+
+/* ===== Content on the inner pages ===== */
+.page-main {
+  max-width: 1440px;
+  margin: 0 auto;
+  padding: 64px var(--home-gutter) 96px;
+}
+
+.page-main h2 {
+  margin: 0 0 24px;
+  font-size: clamp(1.75rem, 3vw, 2.5rem);
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+}
+
+/* Space between big parts of a page */
+.page-section {
+  margin-top: 88px;
+}
+
+/* Picture on one side, words on the other */
+.split {
+  display: grid;
+  grid-template-columns: 6fr 5fr;
+  gap: 56px;
+  align-items: center;
+}
+
+.split img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.split p,
+.split ul {
+  max-width: 60ch;
+}
+
+.split p {
+  margin: 0 0 16px;
+}
+
+.split ul + p {
+  margin-top: 20px;
+}
+
+/* Bigger first paragraph */
+.lead {
+  font-size: 1.25rem;
+}
+
+.soft {
+  color: var(--home-muted);
+}
+
+/* Plain list */
+.plain-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.plain-list li {
+  padding: 12px 0;
+  border-bottom: 1px solid var(--home-line);
+}
+
+.plain-list li:last-child {
+  border-bottom: 0;
+}
+
+/* ===== Currency converter ===== */
+.convert {
+  padding: 32px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background-color: var(--card-bg);
+}
+
+/* Amount, the two currencies and the swap button in one row */
+.convert-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto minmax(0, 1fr);
+  gap: 16px;
+  align-items: end;
+}
+
+.convert-form .calc-field {
+  margin: 0;
+}
+
+/* Round button that trades the two currencies */
+.convert-swap {
+  width: 46px;
+  height: 46px;
+  padding: 0;
+  color: var(--home-text);
+  background-color: transparent;
+  border: 1px solid var(--field-border);
+  border-radius: var(--home-pill);
+  cursor: pointer;
+}
+
+.convert-swap:hover {
+  background-color: var(--box-bg);
+}
+
+.convert-swap svg {
+  display: block;
+  width: 20px;
+  margin: 0 auto;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.convert-result {
+  margin: 28px 0 0;
+  font-size: clamp(2rem, 4vw, 3rem);
+  font-weight: 700;
+  line-height: 1.1;
+  overflow-wrap: anywhere;
+}
+
+.convert-detail,
+.convert-note {
+  margin: 8px 0 0;
+  color: var(--home-muted);
+}
+
+.convert-note {
+  margin-top: 20px;
+  font-size: 0.95rem;
+}
+
+.convert-note a {
+  color: var(--home-link);
+}
+
+/* ===== Footer ===== */
+.home-footer {
+  max-width: 1440px;
+  margin: 0 auto;
+  padding: 40px var(--home-gutter) 56px;
+  color: var(--home-muted);
+  font-size: 0.95rem;
+}
+
+.home-footer p {
+  max-width: 90ch;
+  margin: 0;
+}
+
+.home-footer p + p {
+  margin-top: 8px;
+}
+
+/* ===== Tablets and phones ===== */
+@media (max-width: 900px) {
+  :root {
+    --home-gutter: 32px;
+  }
+
+  /* The account row gets its own line under the links */
+  .home-top .account-box {
+    order: 1;
+    width: 100%;
+    gap: 16px;
+  }
+
+  .home-top .account-name {
+    flex: 1;
+    max-width: none;
+    min-width: 0;
+  }
+
+  .split {
+    grid-template-columns: 1fr;
+    gap: 28px;
+  }
+
+  .page-section {
+    margin-top: 64px;
+  }
+}
+
+@media (max-width: 600px) {
+  :root {
+    --home-gutter: 16px;
+  }
+
+  .home-top {
+    gap: 12px 16px;
+    padding-top: 16px;
+  }
+
+  .home-links {
+    gap: 12px;
+  }
+
+  /* Inner pages: the name and theme toggle share the first row, and the links get the next one */
+  .page-head .home-links {
+    display: contents;
+  }
+
+  .page-head .home-name {
+    flex: 1 0 calc(100% - 140px);
+  }
+
+  .page-head .theme-toggle {
+    order: 1;
+    margin-left: auto;
+  }
+
+  .page-head .home-links a:not(.home-name),
+  .page-head .login-link {
+    order: 2;
+  }
+
+  .page-head .login-link {
+    margin-left: auto;
+  }
+
+  .page-head .account-box {
+    order: 3;
+  }
+
+  /* Easier to tap */
+  .home-top a {
+    display: inline-block;
+    padding: 10px 0;
+  }
+
+  .home-top .logout-button,
+  .home-top .theme-toggle {
+    padding: 6px 10px;
+  }
+
+  .page-title {
+    padding: 48px var(--home-gutter) 40px;
+  }
+
+  .page-main {
+    padding-top: 40px;
+    padding-bottom: 64px;
+  }
+
+  .convert {
+    padding: 20px 16px;
+  }
+
+  /* The amount gets its own line */
+  .convert-form {
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    gap: 14px 10px;
+  }
+
+  .convert-form .calc-field:first-child {
+    grid-column: 1 / -1;
+  }
+}
+
+/* No color fades for people who ask for less motion */
+@media (prefers-reduced-motion: reduce) {
+  .home-button {
+    transition: none;
+  }
+}

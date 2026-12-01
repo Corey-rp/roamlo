@@ -13,40 +13,45 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700;800&display=swap">
 
-  <link rel="stylesheet" href="style.css">    <!-- Shared colors and the theme toggle -->
-  <link rel="stylesheet" href="auth.css">     <!-- Layout for the login and register pages -->
-  <script src="script.js"></script>           <!-- Loads the light / dark mode script -->
+  <link rel="icon" href="/favicon.svg">       <!-- Browser tab icon -->
+  <link rel="stylesheet" href="/style.css">    <!-- Shared colors and the theme toggle -->
+  <link rel="stylesheet" href="/auth.css">     <!-- Layout for the login and register pages -->
+  <script src="/script.js"></script>           <!-- Loads the light / dark mode script -->
 </head>
 
 <body class="auth-body">
+
+  <!-- Lets keyboard users jump past the top bar -->
+  <a class="skip-link" href="#main">Skip to content</a>
+
   <div class="auth-shell">
 
     <!-- Photo area: full screen on desktop, a band at the top on phones -->
-    <div class="auth-hero">
+    <header class="auth-hero">
       <img
         class="auth-photo"
-        src="images/coast.jpg"
-        srcset="images/coast-small.jpg 1200w, images/coast.jpg 2400w"
+        src="/images/coast.jpg"
+        srcset="/images/coast-small.jpg 1000w, /images/coast.jpg 1672w"
         sizes="100vw"
-        alt="Aerial view of turquoise sea meeting a green mountain coastline"
+        alt="Afternoon view of a forested mountain above a small beach and turquoise bay"
       >
       <div class="auth-scrim"></div>      <!-- Navy shade so white text on the photo is readable -->
 
       <!-- Top bar with a link home and the theme toggle -->
-      <header class="auth-top">
-        <a class="auth-home" href="index.html">&larr; Home</a>
+      <div class="auth-top">
+        <a class="auth-home" href="/index.html">&larr; Home</a>
         <button type="button" class="theme-toggle">Dark mode</button>      <!-- Button that switches between light and dark mode -->
-      </header>
+      </div>
 
       <!-- RoamLo wordmark and tagline on the photo -->
       <div class="auth-brand">
         <p class="auth-logo">RoamLo</p>
         <p class="auth-tagline">Travel plans that fit your budget.</p>
       </div>
-    </div>
+    </header>
 
     <!-- Main content with the login form -->
-    <main class="auth-main">
+    <main class="auth-main" id="main">
       <section class="auth-panel">
 
         <!-- Panel heading and short intro -->
@@ -74,14 +79,14 @@
         </form>
 
         <!-- Link to the register page for new users -->
-        <p class="auth-switch">New to RoamLo? <a href="register.html">Create an account</a></p>
+        <p class="auth-switch">New to RoamLo? <a href="/register.html">Create an account</a></p>
 
       </section>
     </main>
 
-    <!-- Footer section with project information and the photo credit -->
+    <!-- Footer section with project information and the picture note -->
     <footer class="auth-footer">
-      <p>RoamLo, a class project by Corey Richards. Photo by <a href="https://unsplash.com/@paws_and_prints">paws and prints</a> on <a href="https://unsplash.com/photos/turquoise-ocean-meets-a-lush-green-coastline-with-sandy-beaches-8_nE3qRtNGc">Unsplash</a>.</p>
+      <p>RoamLo, a class project by Corey Richards. Pictures are AI-made scenes, not real locations.</p>
     </footer>
 
   </div>

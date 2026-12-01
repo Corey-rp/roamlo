@@ -22,6 +22,8 @@
   --auth-scrim-clear: rgba(11, 31, 58, 0);      /* where the shade fades out */
   --auth-toggle-bg: rgba(11, 31, 58, 0.72);     /* solid-looking backing for the theme toggle */
   --auth-shadow: rgba(11, 31, 58, 0.28);        /* soft shadow under the panel */
+  --auth-error-bg: #fdeae4;              /* error message background */
+  --auth-error-line: #c2492a;            /* line beside the error message */
   --auth-radius: 10px;                   /* one corner radius for panel, inputs and buttons */
   --auth-font: "Outfit", "Segoe UI", Arial, sans-serif;  /* geometric sans for these pages */
 }
@@ -37,6 +39,8 @@ html[data-theme="dark"] {
   --auth-link: #8cc4ff;
   --auth-focus: #4fa3ff;
   --auth-shadow: rgba(3, 10, 22, 0.5);
+  --auth-error-bg: #3a1d17;
+  --auth-error-line: #ff9a7a;
 }
 
 /* ===== Page shell ===== */
@@ -77,7 +81,7 @@ body.auth-body {
   position: absolute;
   inset: 0;
   background:
-    linear-gradient(to bottom, var(--auth-scrim-strong) 0, var(--auth-scrim-clear) 140px),
+    linear-gradient(to bottom, var(--auth-scrim-strong) 24px, var(--auth-scrim-clear) 170px),
     linear-gradient(to top, var(--auth-scrim-strong) 0%, var(--auth-scrim-soft) 32%, var(--auth-scrim-clear) 62%);
 }
 
@@ -102,6 +106,7 @@ body.auth-body {
   font-size: 0.95rem;
   text-decoration: none;
   border-radius: var(--auth-radius);
+  padding: 8px 0;
 }
 
 .auth-home:hover {
@@ -233,6 +238,15 @@ body.auth-body {
   transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
 
+/* Message at the top of the form when something needs fixing */
+.auth-error {
+  margin: 0 0 18px;
+  padding: 10px 14px;
+  color: var(--auth-panel-text);
+  background-color: var(--auth-error-bg);
+  border-left: 4px solid var(--auth-error-line);
+}
+
 /* Small helper text under a box */
 .auth-hint {
   margin: 6px 0 0;
@@ -250,7 +264,6 @@ body.auth-body {
 .auth-button:focus-visible,
 .auth-panel a:focus-visible,
 .auth-home:focus-visible,
-.auth-footer a:focus-visible,
 .auth-top .theme-toggle:focus-visible {
   outline: 3px solid var(--auth-focus);
   outline-offset: 2px;
@@ -296,7 +309,7 @@ body.auth-body {
   font-weight: 600;
 }
 
-/* ===== Footer with the photo credit ===== */
+/* ===== Footer ===== */
 .auth-footer {
   position: relative;
   z-index: 1;
@@ -307,11 +320,6 @@ body.auth-body {
 
 .auth-footer p {
   margin: 0;
-}
-
-/* Credit links stay readable on the shaded photo */
-.auth-footer a {
-  color: var(--auth-on-photo);
 }
 
 /* ===== Mid-size screens ===== */
@@ -336,7 +344,7 @@ body.auth-body {
   /* Stronger shade at the bottom of the band where the wordmark sits */
   .auth-scrim {
     background:
-      linear-gradient(to bottom, var(--auth-scrim-strong) 0, var(--auth-scrim-clear) 96px),
+      linear-gradient(to bottom, var(--auth-scrim-strong) 24px, var(--auth-scrim-clear) 140px),
       linear-gradient(to top, var(--auth-scrim-strong) 0%, var(--auth-scrim-soft) 55%, var(--auth-scrim-clear) 85%);
   }
 
@@ -386,10 +394,6 @@ body.auth-body {
   .auth-footer {
     padding: 28px 16px 24px;
     color: var(--auth-muted);
-  }
-
-  .auth-footer a {
-    color: var(--auth-link);
   }
 }
 

@@ -99,45 +99,65 @@ module.exports = function budgetRoutes({ conn, escapeHtml, renderPage, sendServe
   <!-- Page title shown in the browser tab -->
   <title>RoamLo | ${escapeHtml(title)}</title>
 
-  <link rel="stylesheet" href="/style.css">    <!-- Shared site styles -->
+  <!-- Loads the Outfit font from Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700;800&display=swap">
+
+  <link rel="icon" href="/favicon.svg">        <!-- Browser tab icon -->
+  <link rel="stylesheet" href="/style.css">    <!-- Shared colors and forms -->
+  <link rel="stylesheet" href="/site.css">     <!-- Top bar, page header and footer -->
   <script src="/script.js"></script>           <!-- Loads the light / dark mode script -->
 </head>
 
-<body>
+<body class="site-body">
 
-  <!-- Header section with the page title and tagline -->
-  <header class="site-header">
-    <h1>${escapeHtml(title)}</h1>
-    <p class="tagline">${escapeHtml(tagline)}</p>
-    <button type="button" class="theme-toggle">Dark mode</button>      <!-- Button that switches between light and dark mode -->
-  </header>
+  <!-- Lets keyboard users jump past the top bar -->
+  <a class="skip-link" href="#main">Skip to content</a>
 
-  <main>
+  <!-- Photo strip with the top bar and page title -->
+  <header class="page-head">
+    <img class="page-head-photo" src="/images/seoul.jpg" alt="">      <!-- Decoration only, so screen readers skip it -->
+    <div class="page-head-shade"></div>
 
-    <!-- Navigation links to the other pages -->
-    <nav class="page-links">
-      <a href="/index.html">Home</a><br>
-      <a href="/budget.html">Sample Trip Budgets</a><br>
-      <a href="/about.html">About &amp; Contact</a>
+    <!-- Top bar: page links, account area and theme toggle -->
+    <nav class="home-top" aria-label="Main">
+      <div class="home-links">
+        <a class="home-name" href="/index.html">RoamLo</a>
+        <a href="/budget.html">Trip budgets</a>
+        <a href="/about.html">About</a>
+      </div>
 
       <!-- Account area -->
       <div class="account-box">
         <p class="account-name">Logged in as ${escapeHtml(req.session.username)}</p>
-        <p class="account-link"><a href="/budgets">My budgets</a></p>
+        <p class="account-link"><a href="/budgets" aria-current="page">My budgets</a></p>
         <form action="/logout" method="POST">
           ${tokenField(req)}
           <button type="submit" class="logout-button">Log out</button>
         </form>
       </div>
+
+      <button type="button" class="theme-toggle">Dark mode</button>      <!-- Button that switches between light and dark mode -->
     </nav>
+
+    <!-- Page title -->
+    <div class="page-title">
+      <h1>${escapeHtml(title)}</h1>
+      <p>${escapeHtml(tagline)}</p>
+    </div>
+  </header>
+
+  <main class="page-main" id="main">
 
     ${content}
 
   </main>
 
-  <!-- Footer section with project information -->
-  <footer class="site-footer">
-    <p>RoamLo, a semester-long class project by Corey Richards</p>
+  <!-- Footer section with project information and the picture note -->
+  <footer class="home-footer">
+    <p>RoamLo, a semester-long class project by Corey Richards.</p>
+    <p>Place pictures are AI-made scenes, not real locations.</p>
   </footer>
 
 </body>
@@ -211,6 +231,11 @@ module.exports = function budgetRoutes({ conn, escapeHtml, renderPage, sendServe
       return sendInvalid(res, "/budget.html");
     }
 
+    saveBudget(req, res, budget, 3);
+  });
+
+  // Saves one budget. Two saves at the same moment can make MySQL cancel one, so that one tries again.
+  function saveBudget(req, res, budget, triesLeft) {
     // The WHERE part saves nothing once this person has the most allowed
     conn.query(
       "INSERT INTO budgets (id, user_id, name, destination, days, style) " +
@@ -219,6 +244,9 @@ module.exports = function budgetRoutes({ conn, escapeHtml, renderPage, sendServe
       [crypt.randomUUID(), req.session.userId, budget.name, budget.destination, budget.days, budget.style,
         req.session.userId, maxBudgets],
       (err, result) => {
+        if (err && err.code === "ER_LOCK_DEADLOCK" && triesLeft > 1) {
+          return saveBudget(req, res, budget, triesLeft - 1);
+        }
         if (err) {
           return sendServerError(res, err, "/budget.html");
         }
@@ -233,7 +261,7 @@ module.exports = function budgetRoutes({ conn, escapeHtml, renderPage, sendServe
         res.redirect(303, "/budgets");   // 303 means a refresh will not save it twice
       }
     );
-  });
+  }
 
   // ===== Open one budget =====
   router.get("/:id", (req, res) => {

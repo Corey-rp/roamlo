@@ -8,30 +8,37 @@
   <!-- Page title shown in the browser tab -->
   <title>RoamLo | About</title>
 
-  <!-- Links this page to the external CSS file -->
-  <link rel="stylesheet" href="style.css">    <!-- Links this page to the external CSS file -->
+  <!-- Loads the Outfit font from Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700;800&display=swap">
+
+  <link rel="icon" href="/favicon.svg">       <!-- Browser tab icon -->
+  <link rel="stylesheet" href="style.css">    <!-- Shared colors and forms -->
+  <link rel="stylesheet" href="site.css">     <!-- Top bar, page header and footer -->
   <script src="script.js"></script>           <!-- Loads the light / dark mode script -->
   <script src="account.js"></script>          <!-- Shows the username and Log out button -->
 </head>
 
-<body>
+<body class="site-body">
 
-  <!-- Header section with the site name and current page -->
-  <header class="site-header">
-    <h1>RoamLo</h1>
-    <p class="tagline">About RoamLo</p>
-    <button type="button" class="theme-toggle">Dark mode</button>      <!-- Button that switches between light and dark mode -->
-  </header>
+  <!-- Lets keyboard users jump past the top bar -->
+  <a class="skip-link" href="#main">Skip to content</a>
 
-  <!-- Main grid layout containing navigation and page content -->
-  <main class="about-layout">
+  <!-- Photo strip with the top bar and page title -->
+  <header class="page-head">
+    <img class="page-head-photo" src="/images/coast.jpg" alt="">      <!-- Decoration only, so screen readers skip it -->
+    <div class="page-head-shade"></div>
 
-    <!-- Navigation section on the left side of the grid -->
-    <nav class="page-links about-nav">
-      <a href="index.html">Home</a><br>
-      <a href="budget.html">Sample Trip Budgets</a><br>
-      <a href="about.html">About RoamLo</a><br>
-      <a class="login-link" href="login.html">Log in</a>      <!-- Link to the login page, hidden after logging in -->
+    <!-- Top bar: page links, account area and theme toggle -->
+    <nav class="home-top" aria-label="Main">
+      <div class="home-links">
+        <a class="home-name" href="/index.html">RoamLo</a>
+        <a href="/budget.html">Trip budgets</a>
+        <a href="/about.html" aria-current="page">About</a>
+      </div>
+
+      <a class="login-link" href="/login.html">Log in</a>      <!-- Link to the login page, hidden after logging in -->
 
       <!-- Shown by account.js only when someone is logged in -->
       <div class="account-box" hidden>
@@ -43,61 +50,72 @@
           <button type="submit" class="logout-button">Log out</button>
         </form>
       </div>
+
+      <button type="button" class="theme-toggle">Dark mode</button>      <!-- Button that switches between light and dark mode -->
     </nav>
 
-    <!-- Main content section on the right side of the grid -->
-    <section class="about-content">
+    <!-- Page title -->
+    <div class="page-title">
+      <h1>About RoamLo</h1>
+      <p>A clearer answer to what a trip will cost</p>
+    </div>
+  </header>
 
-      <!-- Main image representing development of the project -->
+  <!-- Main content for the About page -->
+  <main class="page-main" id="main">
+
+    <!-- What RoamLo is: picture on one side, words on the other -->
+    <section class="split">
       <img
-        class="feature-image"
         src="images/workspace.png"
         alt="Laptop with code next to a notebook showing the RoamLo development roadmap"
       >
+      <div>
+        <!-- Explains the purpose of RoamLo -->
+        <p class="lead">
+          RoamLo is designed to make international travel budgeting easier.
+          Instead of switching between currency converters, travel websites,
+          weather apps, and calculators, RoamLo aims to bring useful trip
+          planning information together in one simple experience.
+        </p>
 
-      <!-- Explains the purpose of RoamLo -->
-      <p class="p-about-me">
-        RoamLo is designed to make international travel budgeting easier.
-        Instead of switching between currency converters, travel websites,
-        weather apps, and calculators, RoamLo aims to bring useful trip
-        planning information together in one simple experience.
-      </p>
+        <!-- Explains what the site does today -->
+        <p>
+          Travelers can choose a destination, trip length, and spending style to
+          see estimated costs in local currency and U.S. dollars. With a free
+          account they can save those budgets and change them later.
+        </p>
+      </div>
+    </section>
 
-      <!-- Explains planned features -->
-      <p class="p-skills">
-        Travelers will be able to choose a destination, view estimated daily
-        expenses, convert local prices into their home currency, and build a
-        budget based on the length of their trip. Future features may also
-        include destination weather and different spending levels for budget,
-        standard, or higher-end travel.
-      </p>
+    <!-- Future development section -->
+    <section class="page-section split">
+      <div>
+        <h2>Planned Features</h2>
+        <p>
+          RoamLo began as a simple travel budgeting website and is growing into
+          a more interactive planning tool. Planned features include destination
+          weather and more destinations. The long-term goal is to help travelers
+          quickly answer one important question: "How much should I
+          realistically budget for this trip?"
+        </p>
+      </div>
 
       <!-- Quick overview of the project -->
-      <p class="p-contact">
-        Project: RoamLo<br>
-        Focus: Travel budgeting and currency planning<br>
-        Development: HTML, CSS, JavaScript, and travel APIs
-      </p>
-
-      <!-- Future development section -->
-      <h2>Planned Features</h2>
-
-      <p>
-        RoamLo will begin as a simple travel budgeting website and grow into
-        a more interactive planning tool. Planned features include custom
-        trip budgets, live currency conversion, destination weather,
-        trip-length calculations, and personalized spending estimates.
-        The long-term goal is to help travelers quickly answer one important
-        question: "How much should I realistically budget for this trip?"
-      </p>
-
+      <ul class="plain-list">
+        <li>Project: RoamLo</li>
+        <li>Focus: Travel budgeting and currency planning</li>
+        <li>Development: HTML, CSS, JavaScript, Node.js, and MySQL</li>
+        <li>Exchange rates: Frankfurter</li>
+      </ul>
     </section>
 
   </main>
 
-  <!-- Footer section with project information -->
-  <footer class="site-footer">
-    <p>RoamLo &mdash; a web programming project by Corey Richards</p>
+  <!-- Footer section with project information and the picture note -->
+  <footer class="home-footer">
+    <p>RoamLo, a semester-long class project by Corey Richards.</p>
+    <p>Place pictures are AI-made scenes, not real locations.</p>
   </footer>
 
 </body>

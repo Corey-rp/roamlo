@@ -8,28 +8,45 @@
   <!-- Page title shown in the browser tab -->
   <title>RoamLo | Home</title>
 
-  <!-- Links this page to the external CSS file -->
-  <link rel="stylesheet" href="style.css">    <!-- Links this page to the external CSS file -->
+  <!-- Loads the Outfit font from Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700;800&display=swap">
+
+  <link rel="icon" href="/favicon.svg">       <!-- Browser tab icon -->
+  <link rel="stylesheet" href="style.css">    <!-- Shared colors and the theme toggle -->
+  <link rel="stylesheet" href="site.css">     <!-- Top bar, buttons and footer -->
+  <link rel="stylesheet" href="home.css">     <!-- Layout for the landing page -->
   <script src="script.js"></script>           <!-- Loads the light / dark mode script -->
   <script src="account.js"></script>          <!-- Shows the username and Log out button -->
+  <script src="budgetMath.js"></script>       <!-- Sample costs and budget math -->
+  <script src="home.js"></script>             <!-- Fills in the prices on this page -->
 </head>
 
-<body>
+<body class="site-body home-body">
 
-  <!-- Header section with the website name and tagline -->
-  <header class="site-header">
-    <h1>RoamLo</h1>
-    <p class="tagline">Plan smarter. Budget better. Travel farther.</p>
-    <button type="button" class="theme-toggle">Dark mode</button>      <!-- Button that switches between light and dark mode -->
-  </header>
+  <!-- Lets keyboard users jump past the top bar -->
+  <a class="skip-link" href="#main">Skip to content</a>
 
-  <!-- Main content of the homepage -->
-  <main>
+  <!-- Hero: full screen photo with the wordmark -->
+  <header class="home-hero">
+    <img
+      class="home-photo"
+      src="images/coast.jpg"
+      srcset="images/coast-small.jpg 1000w, images/coast.jpg 1672w"
+      sizes="(max-aspect-ratio: 16/9) 178vh, 100vw"
+      alt="Afternoon view of a forested mountain above a small beach and turquoise bay"
+      fetchpriority="high"
+    >
+    <div class="home-shade"></div>      <!-- Navy shade so white text on the photo is readable -->
 
-    <!-- Navigation links to the other pages -->
-    <nav class="page-links">
-      <a href="budget.html">Sample Trip Budgets</a><br>
-      <a href="about.html">About &amp; Contact</a><br>
+    <!-- Top bar: page links, account area and theme toggle -->
+    <nav class="home-top" aria-label="Main">
+      <div class="home-links">
+        <a href="budget.html">Trip budgets</a>
+        <a href="about.html">About</a>
+      </div>
+
       <a class="login-link" href="login.html">Log in</a>      <!-- Link to the login page, hidden after logging in -->
 
       <!-- Shown by account.js only when someone is logged in -->
@@ -42,48 +59,102 @@
           <button type="submit" class="logout-button">Log out</button>
         </form>
       </div>
+
+      <button type="button" class="theme-toggle">Dark mode</button>      <!-- Button that switches between light and dark mode -->
     </nav>
 
-    <!-- Main image for the homepage -->
- <!-- index.html -->
-    <img
-    class="feature-image"
-    src="images/roamlo-globe-trip.png"
-    alt="Illustration of a globe with a travel route, suitcase, and currency coins"
-    >
+    <!-- Mountain mark, wordmark, tagline and main button -->
+    <div class="home-center">
+      <div class="home-mark" aria-hidden="true">
 
-    <!-- Introduction paragraph explaining the purpose of RoamLo -->
-    <p class="p-intro">
-    RoamLo is a travel budget and currency planning tool designed to help
-    travelers understand how much a trip may actually cost before they book.
-    It brings together estimated daily expenses, local currency information,
-    and trip planning details in one place so budgeting for international
-    travel is easier to understand.
-    </p>
+        <!-- Mountain mark -->
+        <svg class="home-mountain" viewBox="0 0 210 130">
+          <path d="M2 127C24 112 33 88 47 63C53 55 60 57 65 64C79 47 90 21 101 4C105 -1 111 -1 115 5C127 31 139 60 153 78C157 69 163 58 170 66C179 84 192 104 208 117C190 109 177 104 166 102L157 102C155 107 154 111 153 116C133 99 117 73 101 45C89 63 79 84 66 97L69 81C50 99 31 119 2 127Z"/>
+        </svg>
 
-    <!-- Paragraph explaining the problem RoamLo is meant to solve -->
-    <p class="p-problem">
-      Planning a trip abroad usually means doing currency math in your head,
-      guessing at daily costs, and hoping your budget holds up once you land.
-      RoamLo imagines a single page that converts costs into dollars up
-      front and lays out a realistic daily budget, so there aren't any
-      surprises once you're actually there.
-    </p>
+        <!-- Plane with a dashed trail -->
+        <svg class="home-plane" viewBox="0 0 200 150">
+          <path d="M6 144C48 104 92 76 144 58" stroke-width="3" stroke-linecap="round" stroke-dasharray="12 10"/>
+          <path class="plane-body" transform="translate(172 44) rotate(62) scale(2.5) translate(-12 -12)" d="M21 16v-2l-8-5V3.5C13 2.7 12.3 2 11.500 2S10 2.700 10 3.500V9l-8 5v2l8-2.500V19l-2 1.500V22l3.500-1 3.500 1v-1.500L13 19v-5.500l8 2.500z"/>
+        </svg>
+      </div>
 
-    <!-- Paragraph explaining future features and project goals -->
-    <p class="p-goals">
-    Future versions of RoamLo will include interactive budget inputs, live
-    currency conversion, destination weather, and more personalized trip
-    estimates. The goal is to eventually let travelers enter their destination,
-    trip length, and spending preferences to create a budget that fits their
-    travel plans.
-    </p>
+      <h1>RoamLo</h1>
+      <p class="home-tagline">Travel plans that fit your budget.</p>
+      <a class="home-button" href="budget.html">Plan my budget</a>
+    </div>
+  </header>
+
+  <!-- Main content below the photo -->
+  <main id="main">
+
+    <!-- What RoamLo does -->
+    <section class="home-intro">
+      <h2>Know the cost before you book.</h2>
+      <div>
+        <p>
+          RoamLo adds up lodging, food, transport and activities, in local
+          currency and U.S. dollars. Pick a place, a trip length and a spending
+          style, then save the budget to your account.
+        </p>
+        <p>Prices are sample estimates per person, without flights. Weather and more destinations are planned.</p>
+      </div>
+    </section>
+
+    <!-- Destinations: each photo opens the calculator with that place already chosen -->
+    <section class="home-places" aria-label="Destinations">
+      <ul class="home-places-list">
+        <li class="is-wide">
+          <a href="budget.html?destination=tokyo">
+            <img src="images/tokyo.jpg" width="1536" height="1024" loading="lazy" alt="Street with a railway crossing, a red door curtain and autumn leaves">
+            <span class="home-place-text">
+              <span class="home-place-name">Tokyo, Japan</span>
+              <span class="home-place-cost"><span data-daily="tokyo">$73</span> a day</span>
+            </span>
+          </a>
+        </li>
+        <li>
+          <a href="budget.html?destination=seoul">
+            <img src="images/seoul.jpg" width="1536" height="1024" loading="lazy" alt="Sloping lane between tiled-roof houses and brick apartments, with a rocky mountain behind">
+            <span class="home-place-text">
+              <span class="home-place-name">Seoul, South Korea</span>
+              <span class="home-place-cost"><span data-daily="seoul">$62</span> a day</span>
+            </span>
+          </a>
+        </li>
+      </ul>
+    </section>
+
+    <!-- Same trip in three spending styles -->
+    <section class="home-styles">
+      <div class="home-styles-inner">
+        <div>
+          <h2>One week in Tokyo, three ways.</h2>
+          <a class="home-button" href="budget.html?destination=tokyo">Plan my budget</a>
+        </div>
+        <dl class="home-prices">
+          <div class="home-price">
+            <dt>Saver <span>Hostels, street food, free sights</span></dt>
+            <dd data-week="saver">$336</dd>
+          </div>
+          <div class="home-price">
+            <dt>Standard <span>Simple hotels, casual meals</span></dt>
+            <dd data-week="standard">$511</dd>
+          </div>
+          <div class="home-price">
+            <dt>Splurge <span>Nicer hotels, restaurants, tours</span></dt>
+            <dd data-week="splurge">$1,134</dd>
+          </div>
+        </dl>
+      </div>
+    </section>
 
   </main>
 
-  <!-- Footer section with project information -->
-  <footer class="site-footer">
-    <p>RoamLo &mdash; a semester-long class project by Corey Richards</p>
+  <!-- Footer section with project information and the picture note -->
+  <footer class="home-footer">
+    <p>RoamLo, a semester-long class project by Corey Richards.</p>
+    <p>Pictures are AI-made scenes, not real locations.</p>
   </footer>
 
 </body>

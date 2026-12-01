@@ -8,31 +8,40 @@
   <!-- Page title shown in the browser tab -->
   <title>RoamLo | Sample Trip Budgets</title>
 
-  <!-- Links this page to the external CSS file -->
-  <link rel="stylesheet" href="style.css">    <!-- Links this page to the external CSS file -->
+  <!-- Loads the Outfit font from Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700;800&display=swap">
+
+  <link rel="icon" href="/favicon.svg">       <!-- Browser tab icon -->
+  <link rel="stylesheet" href="style.css">    <!-- Shared colors and forms -->
+  <link rel="stylesheet" href="site.css">     <!-- Top bar, page header and footer -->
   <script src="script.js"></script>           <!-- Loads the light / dark mode script -->
   <script src="account.js"></script>          <!-- Shows the username and Log out button -->
   <script src="budgetMath.js"></script>       <!-- Sample costs and budget math -->
   <script src="budget.js"></script>           <!-- Runs the trip budget calculator -->
+  <script src="converter.js"></script>        <!-- Live currency converter -->
 </head>
 
-<body>
+<body class="site-body">
 
-  <!-- Header section with the page title and tagline -->
-  <header class="site-header">
-    <h1>Sample Trip Budgets</h1>
-    <p class="tagline">How RoamLo estimates what a trip will actually cost</p>
-    <button type="button" class="theme-toggle">Dark mode</button>      <!-- Button that switches between light and dark mode -->
-  </header>
+  <!-- Lets keyboard users jump past the top bar -->
+  <a class="skip-link" href="#main">Skip to content</a>
 
-  <!-- Main content for the budget page -->
-  <main>
+  <!-- Photo strip with the top bar and page title -->
+  <header class="page-head">
+    <img class="page-head-photo" src="/images/tokyo.jpg" alt="">      <!-- Decoration only, so screen readers skip it -->
+    <div class="page-head-shade"></div>
 
-    <!-- Navigation links to the other pages -->
-    <nav class="page-links">
-      <a href="index.html">Home</a><br>
-      <a href="about.html">About &amp; Contact</a><br>
-      <a class="login-link" href="login.html">Log in</a>      <!-- Link to the login page, hidden after logging in -->
+    <!-- Top bar: page links, account area and theme toggle -->
+    <nav class="home-top" aria-label="Main">
+      <div class="home-links">
+        <a class="home-name" href="/index.html">RoamLo</a>
+        <a href="/budget.html" aria-current="page">Trip budgets</a>
+        <a href="/about.html">About</a>
+      </div>
+
+      <a class="login-link" href="/login.html">Log in</a>      <!-- Link to the login page, hidden after logging in -->
 
       <!-- Shown by account.js only when someone is logged in -->
       <div class="account-box" hidden>
@@ -44,7 +53,19 @@
           <button type="submit" class="logout-button">Log out</button>
         </form>
       </div>
+
+      <button type="button" class="theme-toggle">Dark mode</button>      <!-- Button that switches between light and dark mode -->
     </nav>
+
+    <!-- Page title -->
+    <div class="page-title">
+      <h1>Sample Trip Budgets</h1>
+      <p>How RoamLo estimates what a trip will actually cost</p>
+    </div>
+  </header>
+
+  <!-- Main content for the budget page -->
+  <main class="page-main" id="main">
 
     <!-- Trip budget calculator: budget.js reads the form and fills in the results -->
     <h2 id="calc-heading">Plan Your Trip Budget</h2>
@@ -95,6 +116,7 @@
             <p class="calc-total"></p>
             <p class="calc-summary"></p>
             <p class="calc-daily"></p>
+            <p class="calc-today" hidden></p>      <!-- converter.js shows the total at today's rate -->
           </div>
           <p class="calc-empty" hidden>Enter a trip length to see your estimate.</p>      <!-- Shown when the days are not valid -->
         </div>
@@ -140,52 +162,85 @@
       </div>
     </section>
 
-    <!-- Main image showing a sample budget calculator -->
-    <!-- budget.html -->
-    <img
-    class="feature-image"
-    src="images/roamlo-budget-phone.png"
-    alt="Mock phone screen showing a currency conversion and a daily trip budget breakdown"
-    >
+    <!-- Currency converter: hidden until converter.js has the rates -->
+    <section class="page-section convert" aria-labelledby="convert-heading" hidden>
+      <h2 id="convert-heading">Currency Converter</h2>
 
-    <!-- Introduction to the sample trip budgets -->
-    <p class="p-features-intro">
-    RoamLo uses estimated daily spending to give travelers an idea of what
-    different destinations may cost. Each budget combines common travel
-    expenses such as lodging, food, transportation, and activities while
-    showing the total in both local currency and U.S. dollars.
-    </p>
+      <form class="convert-form">
+        <div class="calc-field">
+          <label for="convert-amount">Amount</label>
+          <input type="number" id="convert-amount" min="0" step="any" value="100" inputmode="decimal" autocomplete="off">
+        </div>
+        <div class="calc-field">
+          <label for="convert-from">From</label>
+          <select id="convert-from" autocomplete="off">
+            <option value="USD">USD, U.S. dollar</option>
+            <option value="JPY">JPY, Japanese yen</option>
+            <option value="KRW">KRW, South Korean won</option>
+            <option value="EUR">EUR, Euro</option>
+            <option value="DOP">DOP, Dominican peso</option>
+          </select>
+        </div>
+        <!-- Trades the two currencies -->
+        <button type="button" class="convert-swap" aria-label="Swap currencies">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h15m0 0-4-4m4 4-4 4M20 16H5m0 0 4 4m-4-4 4-4"/></svg>
+        </button>
+        <div class="calc-field">
+          <label for="convert-to">To</label>
+          <select id="convert-to" autocomplete="off">
+            <option value="USD">USD, U.S. dollar</option>
+            <option value="JPY" selected>JPY, Japanese yen</option>
+            <option value="KRW">KRW, South Korean won</option>
+            <option value="EUR">EUR, Euro</option>
+            <option value="DOP">DOP, Dominican peso</option>
+          </select>
+        </div>
+      </form>
 
-    <!-- Explains how the current estimates were created -->
-    <p class="p-roadmap-note">
-    The current estimates are sample values that demonstrate how RoamLo's
-    budgeting system will work. As the project develops, these fixed numbers
-    can be replaced with live exchange rates and more detailed destination
-    data.
-    </p>
+      <!-- Read out by screen readers when it changes -->
+      <div aria-live="polite" aria-atomic="true">
+        <p class="convert-result"></p>
+        <p class="convert-detail"></p>
+      </div>
+      <p class="convert-note"></p>      <!-- Where the rates came from and their date -->
+    </section>
 
-    <!-- Shows the current development status of the project -->
-    <p class="p-status">
-    The calculator above lets travelers adjust the destination, trip length,
-    and spending style to see a daily and total trip budget. Logged in
-    travelers can save those budgets. Future versions will use live exchange
-    rates.
-    </p>
-
-    <!-- List explaining how daily trip budgets are estimated -->
-    <h2>What Goes Into a RoamLo Budget</h2>
-
-    <ul class="feature-list">
-    <li>Estimated lodging costs based on the selected destination</li>
-    <li>Typical daily spending for food and local transportation</li>
-    <li>Estimated activity and entertainment expenses</li>
-    <li>Costs displayed in both local currency and U.S. dollars</li>
-    <li>Saved budgets for logged in travelers</li>
-    <li>Future support for live exchange rates</li>
-    </ul>
+    <!-- How the estimates work: picture on one side, words on the other -->
+    <section class="page-section split">
+      <img
+        src="images/roamlo-budget-phone.png"
+        alt="Mock phone screen showing a currency conversion and a daily trip budget breakdown"
+        loading="lazy"
+      >
+      <div>
+        <!-- List explaining how daily trip budgets are estimated -->
+        <h2>What Goes Into a RoamLo Budget</h2>
+        <p class="lead">
+          RoamLo uses estimated daily spending to give travelers an idea of what
+          different destinations may cost. Each budget combines common travel
+          expenses such as lodging, food, transportation, and activities while
+          showing the total in both local currency and U.S. dollars.
+        </p>
+        <ul class="plain-list">
+          <li>Estimated lodging costs based on the selected destination</li>
+          <li>Typical daily spending for food and local transportation</li>
+          <li>Estimated activity and entertainment expenses</li>
+          <li>Costs displayed in both local currency and U.S. dollars</li>
+          <li>Saved budgets for logged in travelers</li>
+          <li>Live exchange rates in the currency converter</li>
+        </ul>
+        <!-- Explains how the current estimates were created -->
+        <p class="soft">
+          The estimates are sample values with fixed exchange rates. As the
+          project develops, they can be replaced with more detailed
+          destination data.
+        </p>
+      </div>
+    </section>
 
     <!-- Table showing sample daily budgets for different destinations -->
-    <h2>Sample Trip Budgets</h2>
+    <section class="page-section">
+    <h2>Sample Daily Costs</h2>
 
     <table class="budget-table">
       <caption>Example daily budgets for past and future trips (estimates, not live data)</caption>
@@ -236,12 +291,14 @@
         </tr>
       </tbody>
     </table>
+    </section>
 
   </main>
 
-  <!-- Footer section with project information -->
-  <footer class="site-footer">
-    <p>RoamLo &mdash; a semester-long class project by Corey Richards</p>
+  <!-- Footer section with project information and the picture note -->
+  <footer class="home-footer">
+    <p>RoamLo, a semester-long class project by Corey Richards.</p>
+    <p>Place pictures are AI-made scenes, not real locations.</p>
   </footer>
 
 </body>

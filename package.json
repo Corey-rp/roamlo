@@ -9,7 +9,8 @@
   },
   "scripts": {
     "start": "node --env-file-if-exists=.env server.js",
-    "setup": "node --env-file-if-exists=.env setup.js"
+    "setup": "node --env-file-if-exists=.env setup.js",
+    "test": "node --test tests/unit.test.js && node tests/run.js"
   },
   "dependencies": {
     "express": "^4.21.2",

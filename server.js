@@ -1,6 +1,8 @@
 // RoamLo server: serves the website and handles registering and logging in
 
 // ===== Modules =====
+const fs = require("fs");             // reads files
+const path = require("path");         // builds file paths
 const express = require("express");   // web server framework
 const session = require("express-session");   // remembers who is logged in
 const crypt = require("crypto");      // built-in Node module for salts and password hashing
@@ -8,6 +10,7 @@ const mysql = require("mysql2");      // MySQL driver
 const { passwordProblem } = require("./passwordRules");   // our rules for new passwords
 const security = require("./security");   // page headers, form protection, login limits
 const budgetRoutes = require("./budgetRoutes");   // saved budgets
+const { getRates } = require("./rates");   // live exchange rates
 
 const app = express();                // creates the web server app
 app.disable("x-powered-by");          // do not advertise which software we use
@@ -29,7 +32,7 @@ app.use((req, res, next) => {
 // Reads form data sent with method="POST" into req.body
 app.use(express.urlencoded({ extended: false }));
 // Serves every file in the public folder (index.html, login.html, style.css, images...)
-app.use(express.static("public"));
+app.use(express.static(path.join(__dirname, "public")));
 
 // Refuses forms sent from other websites (renderPage is further down this file)
 app.use((req, res, next) => {
@@ -81,27 +84,24 @@ if (!process.env.DBPASS) {
 }
 delete process.env.ROOTPASS;   // forget the root password if it was set in this window
 
-const conn = mysql.createConnection({
+// A pool opens a new connection by itself when MySQL restarts or drops one
+const conn = mysql.createPool({
   host: "localhost",
   user: "roamlo_app",
   password: process.env.DBPASS,
   database: "roamlo",
-  port: Number(process.env.DBPORT) || 3306
+  port: Number(process.env.DBPORT) || 3306,
+  connectionLimit: 5
 });
 
 // Try to connect once at startup. If MySQL is not running, log it and keep serving pages.
-conn.connect(err => {
+conn.query("SELECT 1", err => {
   if (err) {
     console.log("Could not connect to MySQL: " + (err.message || err.code));
     console.log("The website still loads, but register and login will show an error page.");
   } else {
     console.log("Connected to the roamlo database");
   }
-});
-
-// Log connection errors that happen later instead of letting them crash the server
-conn.on("error", err => {
-  console.log("MySQL connection error: " + (err.message || err.code));
 });
 
 // ===== Password hashing settings =====
@@ -148,40 +148,45 @@ function renderPage(heading, message, linkHref, linkText) {
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700;800&display=swap">
 
+  <link rel="icon" href="/favicon.svg">        <!-- Browser tab icon -->
   <link rel="stylesheet" href="/style.css">    <!-- Shared colors and the theme toggle -->
   <link rel="stylesheet" href="/auth.css">     <!-- Layout for the login and register pages -->
   <script src="/script.js"></script>           <!-- Loads the light / dark mode script -->
 </head>
 
 <body class="auth-body">
+
+  <!-- Lets keyboard users jump past the top bar -->
+  <a class="skip-link" href="#main">Skip to content</a>
+
   <div class="auth-shell">
 
     <!-- Photo area: full screen on desktop, a band at the top on phones -->
-    <div class="auth-hero">
+    <header class="auth-hero">
       <img
         class="auth-photo"
         src="/images/coast.jpg"
-        srcset="/images/coast-small.jpg 1200w, /images/coast.jpg 2400w"
+        srcset="/images/coast-small.jpg 1000w, /images/coast.jpg 1672w"
         sizes="100vw"
-        alt="Aerial view of turquoise sea meeting a green mountain coastline"
+        alt="Afternoon view of a forested mountain above a small beach and turquoise bay"
       >
       <div class="auth-scrim"></div>      <!-- Navy shade so white text on the photo is readable -->
 
       <!-- Top bar with a link home and the theme toggle -->
-      <header class="auth-top">
+      <div class="auth-top">
         <a class="auth-home" href="/index.html">&larr; Home</a>
         <button type="button" class="theme-toggle">Dark mode</button>      <!-- Button that switches between light and dark mode -->
-      </header>
+      </div>
 
       <!-- RoamLo wordmark and tagline on the photo -->
       <div class="auth-brand">
         <p class="auth-logo">RoamLo</p>
         <p class="auth-tagline">Travel plans that fit your budget.</p>
       </div>
-    </div>
+    </header>
 
     <!-- Main content with the server's message and one link -->
-    <main class="auth-main">
+    <main class="auth-main" id="main">
       <section class="auth-panel">
         <h1>${heading}</h1>                                  <!-- The main message, e.g. "You have logged in successfully" -->
         <p class="auth-intro">${message}</p>                 <!-- One extra sentence of detail -->
@@ -189,9 +194,9 @@ function renderPage(heading, message, linkHref, linkText) {
       </section>
     </main>
 
-    <!-- Footer section with project information and the photo credit -->
+    <!-- Footer section with project information and the picture note -->
     <footer class="auth-footer">
-      <p>RoamLo, a class project by Corey Richards. Photo by <a href="https://unsplash.com/@paws_and_prints">paws and prints</a> on <a href="https://unsplash.com/photos/turquoise-ocean-meets-a-lush-green-coastline-with-sandy-beaches-8_nE3qRtNGc">Unsplash</a>.</p>
+      <p>RoamLo, a class project by Corey Richards. Pictures are AI-made scenes, not real locations.</p>
     </footer>
 
   </div>
@@ -210,6 +215,18 @@ function sendServerError(res, err, linkHref) {
   ));
 }
 
+// Sends the register page back with a message, keeping what was typed (never the password)
+const registerPage = fs.readFileSync(path.join(__dirname, "public", "register.html"), "utf8");
+
+function sendRegisterAgain(res, status, message, username, email) {
+  // Functions are used as the replacement so typed text like "$&" is never treated as a command
+  const page = registerPage
+    .replace('<form action="/register"', match => `<p class="auth-error" role="alert">${escapeHtml(message)}</p>\n        ` + match)
+    .replace('name="username"', match => match + ` value="${escapeHtml(username)}"`)
+    .replace('name="email"', match => match + ` value="${escapeHtml(email)}"`);
+  res.status(status).set("Cache-Control", "no-store").send(page);
+}
+
 // ===== Register route =====
 // Receives the form from register.html
 app.post("/register", (req, res) => {
@@ -221,32 +238,27 @@ app.post("/register", (req, res) => {
 
   // Every field is required
   if (username === "" || email === "" || plainPass === "") {
-    return res.status(400).send(renderPage(
-      "Please fill in every field.",
-      "Username, e-mail and password are all required.",
-      "register.html",
-      "Back to register"
-    ));
+    return sendRegisterAgain(res, 400, "Please fill in every field.", username, email);
   }
 
   // Keep values inside the column sizes in setup.sql
   if (username.length > 50 || email.length > 255) {
-    return res.status(400).send(renderPage(
-      "That entry is too long.",
-      "Usernames can be up to 50 characters and e-mails up to 255.",
-      "register.html",
-      "Back to register"
-    ));
+    return sendRegisterAgain(res, 400, "Usernames can be up to 50 characters and e-mails up to 255.", "", "");
   }
 
   // Check the password rules here on the server, because the browser's checks can be skipped
   const problem = passwordProblem(plainPass, username, email);
   if (problem !== "") {
-    return res.status(400).send(renderPage(
-      "Please choose a stronger password.",
-      problem,
-      "register.html",
-      "Back to register"
+    return sendRegisterAgain(res, 400, "Please choose a stronger password. " + problem, username, email);
+  }
+
+  // Stop one address from making lots of accounts
+  if (!security.allowSignUp(req)) {
+    return res.status(429).set("Retry-After", "3600").send(renderPage(
+      "Too many new accounts.",
+      "Please wait an hour and try again.",
+      "/index.html",
+      "Back to home"
     ));
   }
 
@@ -260,23 +272,20 @@ app.post("/register", (req, res) => {
     [username, email, hashedPass, salt],
     (err) => {
       if (err) {
+        security.undoSignUp(req);   // no account was made
+
         // The username column is UNIQUE, so a repeat name gives this error code
         if (err.code === "ER_DUP_ENTRY") {
-          return res.status(409).send(renderPage(
-            "That username is already taken.",
-            "Please pick a different username.",
-            "register.html",
-            "Back to register"
-          ));
+          return sendRegisterAgain(res, 409, "That username is already taken. Please pick a different one.", username, email);
         }
-        return sendServerError(res, err, "register.html");
+        return sendServerError(res, err, "/register.html");
       }
 
       // Success message required by the assignment, with a link to the login page
       res.send(renderPage(
         "You have successfully registered",
         "Your RoamLo account is ready.",
-        "login.html",
+        "/login.html",
         "Log in"
       ));
     }
@@ -295,7 +304,7 @@ app.post("/login", (req, res) => {
   const sendIncorrect = () => res.status(401).send(renderPage(
     "The login credentials were incorrect.",
     "Check your username and password and try again.",
-    "login.html",
+    "/login.html",
     "Try again"
   ));
 
@@ -323,7 +332,7 @@ app.post("/login", (req, res) => {
     [username],
     (err, result) => {
       if (err) {
-        return sendServerError(res, err, "login.html");
+        return sendServerError(res, err, "/login.html");
       }
 
       // Count failures per account. The ID is used so "Corey" and "corey" share one count.
@@ -357,7 +366,7 @@ app.post("/login", (req, res) => {
       // Start a brand new session ID at login, so an ID someone knew beforehand is useless
       req.session.regenerate(sessionErr => {
         if (sessionErr) {
-          return sendServerError(res, sessionErr, "login.html");
+          return sendServerError(res, sessionErr, "/login.html");
         }
 
         // Remember who this is. The password is never stored in the session.
@@ -370,7 +379,7 @@ app.post("/login", (req, res) => {
         res.send(renderPage(
           "You have logged in successfully",
           "Welcome back, " + escapeHtml(user.username) + ".",
-          "index.html",
+          "/index.html",
           "Back to home"
         ));
       });
@@ -406,7 +415,7 @@ app.post("/logout", (req, res) => {
   // Delete the session on the server, so the old cookie stops working everywhere
   req.session.destroy(err => {
     if (err) {
-      return sendServerError(res, err, "index.html");
+      return sendServerError(res, err, "/index.html");
     }
 
     // Remove the cookie from the browser too
@@ -414,14 +423,35 @@ app.post("/logout", (req, res) => {
     res.send(renderPage(
       "You have logged out",
       "See you on the next trip.",
-      "login.html",
+      "/login.html",
       "Log in"
     ));
   });
 });
 
+// ===== Exchange rates =====
+// converter.js asks this. Only the visitor's own browser may keep the answer, for 10 minutes.
+app.get("/rates", async (req, res) => {
+  // Only for our own pages, because one of the services does not allow passing its rates on
+  if (!security.isFromOurSite(req)) {
+    return res.status(403).json({ error: "Not available to other sites" });
+  }
+  res.set("Cache-Control", "private, max-age=600").json(await getRates());
+});
+
 // ===== Saved budgets =====
 app.use("/budgets", budgetRoutes({ conn, escapeHtml, renderPage, sendServerError }));
+
+// ===== Page not found =====
+// Reached only when nothing above answered
+app.use((req, res) => {
+  res.status(404).send(renderPage(
+    "Page not found.",
+    "The link may be old or mistyped.",
+    "/index.html",
+    "Back to home"
+  ));
+});
 
 // ===== Error handler =====
 // Catches anything unexpected, so visitors see a friendly page and never our file paths.

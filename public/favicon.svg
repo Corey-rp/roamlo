@@ -1,0 +1,5 @@
+<!-- RoamLo browser tab icon: the white mountain mark on navy -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <rect width="64" height="64" rx="14" fill="#0b1f3a"/>
+  <path transform="translate(7 16) scale(0.24)" fill="#f5f8fc" d="M2 127C24 112 33 88 47 63C53 55 60 57 65 64C79 47 90 21 101 4C105 -1 111 -1 115 5C127 31 139 60 153 78C157 69 163 58 170 66C179 84 192 104 208 117C190 109 177 104 166 102L157 102C155 107 154 111 153 116C133 99 117 73 101 45C89 63 79 84 66 97L69 81C50 99 31 119 2 127Z"/>
+</svg>

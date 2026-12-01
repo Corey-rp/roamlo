@@ -5,10 +5,10 @@
 // Each destination adds up to the daily cost in the Sample Trip Budgets table.
 // perDollar is how much local currency one U.S. dollar buys (a fixed sample rate, not live).
 var destinations = {
-  tokyo:        { name: "Tokyo, Japan", symbol: "¥", perDollar: 151.5, lodging: 5500, food: 2500, transport: 1500, activities: 1500 },
-  seoul:        { name: "Seoul, South Korea", symbol: "₩", perDollar: 1370, lodging: 40000, food: 22000, transport: 8000, activities: 15000 },
-  amsterdam:    { name: "Amsterdam, Netherlands", symbol: "€", perDollar: 0.93, lodging: 42, food: 27, transport: 10, activities: 16 },
-  santodomingo: { name: "Santo Domingo, Dominican Republic", symbol: "RD$", perDollar: 58.7, lodging: 1600, food: 1100, transport: 400, activities: 600 }
+  tokyo:        { name: "Tokyo, Japan", currency: "JPY", symbol: "¥", perDollar: 151.5, lodging: 5500, food: 2500, transport: 1500, activities: 1500 },
+  seoul:        { name: "Seoul, South Korea", currency: "KRW", symbol: "₩", perDollar: 1370, lodging: 40000, food: 22000, transport: 8000, activities: 15000 },
+  amsterdam:    { name: "Amsterdam, Netherlands", currency: "EUR", symbol: "€", perDollar: 0.93, lodging: 42, food: 27, transport: 10, activities: 16 },
+  santodomingo: { name: "Santo Domingo, Dominican Republic", currency: "DOP", symbol: "RD$", perDollar: 58.7, lodging: 1600, food: 1100, transport: 400, activities: 600 }
 };
 
 // How much each spending style changes every category (1 = same as standard)
