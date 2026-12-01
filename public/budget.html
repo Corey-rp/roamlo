@@ -11,6 +11,7 @@
   <!-- Links this page to the external CSS file -->
   <link rel="stylesheet" href="style.css">    <!-- Links this page to the external CSS file -->
   <script src="script.js"></script>           <!-- Loads the light / dark mode script -->
+  <script src="account.js"></script>          <!-- Shows the username and Log out button -->
 </head>
 
 <body>
@@ -29,7 +30,16 @@
     <nav class="page-links">
       <a href="index.html">Home</a><br>
       <a href="about.html">About &amp; Contact</a><br>
-      <a href="login.html">Log in</a>                <!-- Link to the login page -->
+      <a class="login-link" href="login.html">Log in</a>      <!-- Link to the login page, hidden after logging in -->
+
+      <!-- Shown by account.js only when someone is logged in -->
+      <div class="account-box" hidden>
+        <p class="account-name"></p>      <!-- account.js fills in the username -->
+        <!-- Logging out uses POST so a link on another website cannot log people out -->
+        <form action="/logout" method="POST">
+          <button type="submit" class="logout-button">Log out</button>
+        </form>
+      </div>
     </nav>
 
     <!-- Main image showing a sample budget calculator -->

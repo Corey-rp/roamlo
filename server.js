@@ -2,6 +2,7 @@
 
 // ===== Modules =====
 const express = require("express");   // web server framework
+const session = require("express-session");   // remembers who is logged in
 const crypt = require("crypto");      // built-in Node module for salts and password hashing
 const mysql = require("mysql2");      // MySQL driver
 
@@ -9,9 +10,37 @@ const app = express();                // creates the web server app
 
 // ===== Middleware =====
 // Reads form data sent with method="POST" into req.body
-app.use(express.urlencoded({ extended: true }));
+app.use(express.urlencoded({ extended: false }));
 // Serves every file in the public folder (index.html, login.html, style.css, images...)
 app.use(express.static("public"));
+
+// ===== Sessions =====
+// A session is how the server remembers someone between pages. The browser only holds a
+// cookie with a random ID; the username stays in the server's memory.
+const sessionCookieName = "roamlo.sid";
+const sessionLength = 2 * 60 * 60 * 1000;   // 2 hours in milliseconds
+const sessionCookie = {
+  httpOnly: true,       // JavaScript in the browser cannot read the cookie
+  sameSite: "lax"       // other websites cannot send it along with their own POST forms
+};
+
+app.use(session({
+  name: sessionCookieName,
+  // Signs the cookie so a changed ID is rejected. A new random secret each start is fine
+  // here because the sessions are in memory and are lost on restart anyway.
+  secret: process.env.SESSION_SECRET || crypt.randomBytes(32).toString("hex"),
+  resave: false,               // do not save again when nothing changed
+  saveUninitialized: false,    // no cookie until someone logs in
+  cookie: { ...sessionCookie, maxAge: sessionLength }   // the browser drops the cookie after 2 hours
+}));
+
+// The server checks the 2 hours too, so a copied cookie cannot be kept alive by using it
+app.use((req, res, next) => {
+  if (req.session.userId && Date.now() - req.session.loginAt >= sessionLength) {
+    return req.session.regenerate(next);   // swap in a fresh, logged-out session
+  }
+  next();
+});
 
 // ===== Database connection =====
 // The MySQL root password comes from an environment variable so it is never saved in the code
@@ -133,7 +162,7 @@ function renderPage(heading, message, linkHref, linkText) {
 
 // Sends the "something went wrong" page with status 500 and logs the real error for us
 function sendServerError(res, err, linkHref) {
-  console.log("Database error: " + (err.message || err.code));
+  console.log("Server error: " + (err.message || err.code));
   res.status(500).send(renderPage(
     "Something went wrong.",
     "Please try again in a moment.",
@@ -146,9 +175,10 @@ function sendServerError(res, err, linkHref) {
 // Receives the form from register.html
 app.post("/register", (req, res) => {
   // Read the form fields (trim spaces off the username and e-mail, not the password)
-  const username = (req.body.username || "").trim();
-  const email = (req.body.email || "").trim();
-  const plainPass = req.body.password || "";
+  // String() means an odd form (like a list instead of text) cannot crash the server
+  const username = String(req.body.username || "").trim();
+  const email = String(req.body.email || "").trim();
+  const plainPass = String(req.body.password || "");
 
   // Every field is required
   if (username === "" || email === "" || plainPass === "") {
@@ -207,8 +237,9 @@ app.post("/register", (req, res) => {
 // Receives the form from login.html
 app.post("/login", (req, res) => {
   // Read the form fields (trim spaces off the username, not the password)
-  const username = (req.body.username || "").trim();
-  const plainPass = req.body.password || "";
+  // String() means an odd form (like a list instead of text) cannot crash the server
+  const username = String(req.body.username || "").trim();
+  const plainPass = String(req.body.password || "");
 
   // Message used for a missing user, a wrong password, or empty fields
   const sendIncorrect = () => res.status(401).send(renderPage(
@@ -225,7 +256,7 @@ app.post("/login", (req, res) => {
 
   // Look up the user by name (parameterized query)
   conn.query(
-    "SELECT username, password_hash, salt FROM users WHERE username = ?",
+    "SELECT id, username, password_hash, salt FROM users WHERE username = ?",
     [username],
     (err, result) => {
       if (err) {
@@ -250,15 +281,68 @@ app.post("/login", (req, res) => {
         return sendIncorrect();
       }
 
-      // Success message required by the assignment (username is escaped before going into HTML)
-      res.send(renderPage(
-        "You have logged in successfully",
-        "Welcome back, " + escapeHtml(user.username) + ".",
-        "index.html",
-        "Back to home"
-      ));
+      // Start a brand new session ID at login, so an ID someone knew beforehand is useless
+      req.session.regenerate(sessionErr => {
+        if (sessionErr) {
+          return sendServerError(res, sessionErr, "login.html");
+        }
+
+        // Remember who this is. The password is never stored in the session.
+        req.session.userId = user.id;
+        req.session.username = user.username;
+        req.session.loginAt = Date.now();   // used for the 2 hour limit
+
+        // Success message required by the assignment (username is escaped before going into HTML)
+        res.send(renderPage(
+          "You have logged in successfully",
+          "Welcome back, " + escapeHtml(user.username) + ".",
+          "index.html",
+          "Back to home"
+        ));
+      });
     }
   );
+});
+
+// ===== Who is logged in? =====
+// account.js asks this on each page so the navigation can show the right thing
+app.get("/me", (req, res) => {
+  res.set("Cache-Control", "no-store");   // never reuse an old answer after logging in or out
+
+  if (req.session.userId) {
+    return res.json({ loggedIn: true, username: req.session.username });
+  }
+  res.json({ loggedIn: false });
+});
+
+// ===== Logout route =====
+// Receives the Log out button's form
+app.post("/logout", (req, res) => {
+  // Delete the session on the server, so the old cookie stops working everywhere
+  req.session.destroy(err => {
+    if (err) {
+      return sendServerError(res, err, "index.html");
+    }
+
+    // Remove the cookie from the browser too
+    res.clearCookie(sessionCookieName, sessionCookie);
+    res.send(renderPage(
+      "You have logged out",
+      "See you on the next trip.",
+      "login.html",
+      "Log in"
+    ));
+  });
+});
+
+// ===== Error handler =====
+// Catches anything unexpected, so visitors see a friendly page and never our file paths.
+// Express knows this is an error handler because it has four parameters.
+app.use((err, req, res, next) => {
+  if (res.headersSent) {
+    return next(err);   // a page is already on its way, so let Express close it
+  }
+  sendServerError(res, err, "/index.html");
 });
 
 // ===== Start the server =====

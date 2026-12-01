@@ -134,6 +134,50 @@ nav.page-links a:hover {
   color: var(--accent);
 }
 
+/* Account area in the navigation (username and Log out button) */
+.account-box {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+}
+
+/* Username line, long names wrap instead of overflowing */
+.account-name {
+  margin: 0 0 8px;
+  color: var(--box-text);
+  overflow-wrap: anywhere;
+}
+
+/* Log out button, same pill shape as the theme toggle */
+.logout-button {
+  padding: 6px 14px;
+  font-family: inherit;
+  font-size: 0.85rem;
+  font-weight: bold;
+  color: var(--link);
+  background-color: transparent;
+  border: 2px solid var(--link);
+  border-radius: 20px;
+  cursor: pointer;
+}
+
+/* Button fills in when hovered */
+.logout-button:hover {
+  color: var(--box-bg);
+  background-color: var(--link);
+}
+
+/* Outline for people using the keyboard */
+.logout-button:focus-visible {
+  outline: 3px solid var(--link);
+  outline-offset: 2px;
+}
+
+/* Keeps hidden items hidden even when another rule sets how they display */
+[hidden] {
+  display: none !important;
+}
+
 /* Main image used on each page */
 img.feature-image {
   display: block;
@@ -307,6 +351,11 @@ footer.site-footer {
 .about-nav a {
   display: inline-block;
   margin-bottom: 14px;
+}
+
+/* The last link already leaves space above the account area */
+.about-nav .account-box {
+  margin-top: 0;
 }
 
 /* Main content area of the About page */
