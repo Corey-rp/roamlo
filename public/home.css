@@ -1,302 +1,642 @@
 /* Styles for the RoamLo landing page (index.html) */
-/* The page also loads style.css (colors and forms) and site.css (top bar, buttons and footer) */
+/* The page also loads style.css (colors and forms), site.css (top bar, buttons and footer) and scene.css (the mountain) */
 
 /* ===== Hero ===== */
-/* Fills the first screen with the photo */
 .home-hero {
   position: relative;
   display: flex;
   flex-direction: column;
-  min-height: max(100vh, 660px);
-  min-height: max(100svh, 660px);
+  height: var(--hero-height);
   overflow: hidden;
   color: var(--home-on-photo);
   background-color: var(--home-photo-base);
 }
 
-.home-photo {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: 62% 50%;
+/* Plane and dashed trail: fly over the name, then down behind the mountain */
+.scene-flight {
+  overflow: visible;
 }
 
-/* Navy shade so white text on the photo is readable: */
-/* a soft oval behind the words, on top of a shade over the whole photo */
-.home-shade {
-  position: absolute;
-  inset: 0;
-  background-image: radial-gradient(
-    ellipse 620px 360px at 50% 54%,
-    var(--home-shade-text) 35%,
-    var(--home-shade-clear)
-  ), linear-gradient(
-    var(--home-shade-top) 11%,
-    var(--home-shade-sky) 30%,
-    var(--home-shade-middle) 60%,
-    var(--home-shade-bottom)
-  );
-}
-
-/* Center content sits above the photo */
-.home-center {
-  position: relative;
-}
-
-/* ===== Wordmark, tagline and button ===== */
-.home-center {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  padding: 24px 16px 88px;
-  text-align: center;
-}
-
-/* Holds the mountain mark and the plane so they move together */
-.home-mark {
-  position: relative;
-  width: clamp(140px, 16vw, 220px);
-}
-
-.home-mountain {
-  display: block;
-  width: 100%;
-  fill: var(--home-on-photo);
-}
-
-/* Plane and dashed trail, up and to the right of the mountain */
-.home-plane {
-  position: absolute;
-  right: -118%;
-  bottom: 34%;
-  width: 104%;
+.flight-trail {
   fill: none;
   stroke: var(--home-on-photo);
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-dasharray: 14 13;
 }
 
-.home-plane .plane-body {
+.flight-reveal {
+  fill: none;
+  stroke: #fff;      /* white means "show" in a mask, so this is not a page color */
+  stroke-width: 14;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 0;
+}
+
+.flight-plane {
   fill: var(--home-on-photo);
-  stroke: none;
+  offset-path: path("M230 760C380 420 700 190 1010 235S1430 430 1520 720");
+  offset-distance: 41%;
 }
 
-.home-center h1 {
-  margin: 8px 0 0;
-  font-size: clamp(4.5rem, 12vw, 9.5rem);
-  font-weight: 700;
-  line-height: 1;
-  letter-spacing: -0.02em;
+/* People who are fine with motion see the flight. Everyone else sees the plane parked on its trail. */
+@media (prefers-reduced-motion: no-preference) {
+  .flight-plane {
+    offset-distance: 100%;
+    animation: fly 4.2s 0.9s cubic-bezier(0.4, 0.1, 0.5, 1) backwards;
+  }
+
+  .flight-reveal {
+    animation: draw-trail 4.2s 0.9s cubic-bezier(0.4, 0.1, 0.5, 1) backwards;
+  }
+
+  .flight-trail {
+    opacity: 0.45;
+    animation: fade-trail 2s 4.4s backwards;
+  }
+}
+
+@keyframes fly {
+  from { offset-distance: 0%; }
+}
+
+@keyframes draw-trail {
+  from { stroke-dashoffset: 1; }
+}
+
+@keyframes fade-trail {
+  from { opacity: 1; }
+}
+
+/* Soft shade on the slope behind the tagline */
+.scene-land-shade {
+  position: absolute;
+  inset: 0;
+  background-image: radial-gradient(ellipse 560px 190px at 50% 72%, var(--home-shade-text) 30%, var(--home-shade-clear));
+}
+
+/* ===== Tagline and button ===== */
+.home-center {
+  position: absolute;
+  top: 72%;
+  left: 0;
+  right: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 0 var(--home-gutter);
+  text-align: center;
+  transform: translateY(-50%);
 }
 
 .home-tagline {
-  margin: 14px 0 40px;
-  font-size: clamp(1.15rem, 2vw, 1.65rem);
+  margin: 0 0 26px;
+  font-size: clamp(1.4rem, 2.6vw, 2.2rem);
+  font-weight: 600;
+  line-height: 1.2;
 }
 
-/* ===== What RoamLo does ===== */
-/* Big statement on the left, the explanation on the right */
-.home-intro {
-  display: grid;
-  grid-template-columns: 6fr 5fr;
-  gap: 64px;
-  align-items: end;
-  max-width: 1440px;
-  margin: 0 auto;
-  padding: 120px var(--home-gutter) 96px;
-}
-
+/* ===== Headings ===== */
 .home-body h2 {
   margin: 0;
-  font-size: clamp(2.25rem, 4.6vw, 4rem);
-  font-weight: 700;
-  line-height: 1.06;
-  letter-spacing: -0.02em;
+  font-size: clamp(2.4rem, 6vw, 5.25rem);
+  font-weight: 800;
+  line-height: 0.98;
+  letter-spacing: -0.03em;
   text-wrap: balance;
 }
 
-.home-intro p {
-  max-width: 56ch;
-  margin: 0;
-  font-size: 1.15rem;
-}
-
-.home-intro p + p {
-  margin-top: 14px;
-  color: var(--home-muted);
-  font-size: 1rem;
-}
-
-/* ===== Destinations ===== */
-.home-places {
+/* ===== Budget finder ===== */
+.finder {
+  position: relative;
   max-width: 1440px;
+  overflow-x: clip;      /* the flying planes never make the page wider */
   margin: 0 auto;
-  padding: 0 var(--home-gutter) 120px;
+  padding: 128px var(--home-gutter) 136px;
 }
 
-.home-places-list {
+.finder-head {
   display: grid;
-  grid-template-columns: repeat(12, 1fr);
-  gap: 48px 24px;
+  grid-template-columns: 5fr 6fr;
+  gap: 72px;
+  align-items: end;
+}
+
+.finder-form {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 24px 40px;
+  align-items: end;
+}
+
+.finder-form label {
+  color: var(--home-muted);
+  font-weight: 600;
+}
+
+.finder-money {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: 1fr auto;
+  align-items: baseline;
+}
+
+.finder-amount {
+  font-size: clamp(3rem, 6vw, 5rem);
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+
+.finder-money input {
+  grid-column: 1 / -1;
+}
+
+.finder-days {
+  display: grid;
+  grid-template-columns: auto 1fr 2ch;
+  gap: 16px;
+  align-items: center;
+}
+
+.finder-day-count {
+  font-size: 1.35rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.finder-summary {
+  min-height: 1.5em;
+  margin: 72px 0 12px;
+  font-size: 1.25rem;
+  font-weight: 600;
+}
+
+/* One row per place */
+.finder-list {
   margin: 0;
   padding: 0;
   list-style: none;
+  border-top: 1px solid var(--home-line);
 }
 
-/* A narrow photo sits beside a wide one */
-.home-places-list li {
-  grid-column: span 5;
+.finder-list li {
+  border-bottom: 1px solid var(--home-line);
 }
 
-.home-places-list li.is-wide {
-  grid-column: span 7;
-}
-
-.home-places-list a {
-  display: block;
+.finder-list a {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 6fr) 190px;
+  gap: 28px;
+  align-items: center;
+  padding: 14px 0;
   color: var(--home-text);
   text-decoration: none;
 }
 
-.home-places-list img {
-  display: block;
-  width: 100%;
-  height: clamp(260px, 32vw, 460px);
-  object-fit: cover;
+/* Places that cost too much are quiet, and wake up as the plane arrives */
+.finder-name {
+  font-size: clamp(2rem, 4.6vw, 4rem);
+  font-weight: 800;
+  line-height: 1.08;
+  letter-spacing: -0.03em;
+  transition: color 0.3s ease, translate 0.3s ease;
 }
 
-/* Place name on the left, daily cost on the right */
-.home-place-text {
-  display: flex;
-  gap: 16px;
-  justify-content: space-between;
-  align-items: baseline;
-  margin-top: 14px;
+.finder-list a.is-short .finder-name {
+  color: var(--home-quiet);
 }
 
-.home-place-name {
-  font-size: 1.4rem;
+.finder-list a:hover .finder-name,
+.finder-list a:focus-visible .finder-name {
+  color: var(--home-link);
+  translate: 18px 0;
+}
+
+.finder-cost {
+  justify-self: end;
+  color: var(--home-muted);
+  font-size: 1.1rem;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.finder-list a.is-in .finder-cost {
+  color: var(--home-link);
   font-weight: 600;
 }
 
-.home-place-cost {
-  flex: none;
+/* Flight path: a faint dashed line, a solid line for the part that is paid for, and the plane */
+.finder-route {
+  --paid: 1;
+  position: relative;
+  height: 34px;
+  margin-right: 17px;
+  background-image: repeating-linear-gradient(90deg, var(--home-dash) 0 8px, transparent 8px 17px);
+  background-repeat: no-repeat;
+  background-position: 0 50%;
+  background-size: 100% 2px;
+}
+
+.finder-route::before {
+  content: "";
+  position: absolute;
+  top: 15px;
+  left: 0;
+  width: 100%;
+  height: 4px;
+  background-color: var(--accent);
+  border-radius: var(--home-pill);
+  transform: scaleX(var(--paid));
+  transform-origin: left;
+  transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Slides across the whole row, so it can move without changing the layout */
+.finder-route svg {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 34px;
+  overflow: visible;
+  transform: translateX(calc(var(--paid) * 100%));
+  transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.finder-route svg path {
+  fill: var(--home-text);
+  stroke: var(--home-bg);
+  stroke-width: 1.5;
+}
+
+.finder-note {
+  margin: 20px 0 0;
   color: var(--home-muted);
-  font-size: 1.1rem;
 }
 
-.home-places-list a:hover .home-place-name {
-  color: var(--home-link);
-  text-decoration: underline;
-  text-underline-offset: 4px;
+/* Picture card that follows the mouse */
+.finder-card {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 5;
+  width: 300px;
+  overflow: hidden;
+  color: var(--home-on-photo);
+  background-color: var(--home-navy);
+  border-radius: 8px;
+  opacity: 0;
+  pointer-events: none;
+  scale: 0.85;
+  transition: opacity 0.2s ease, scale 0.3s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-/* ===== Spending styles ===== */
-/* Navy band: the heading on the left, one line for each style on the right */
-.home-styles {
+.finder-card.is-on {
+  opacity: 1;
+  scale: 1;
+}
+
+.finder-card-photo {
+  display: block;
+  width: 100%;
+  height: 200px;
+  object-fit: cover;
+}
+
+.finder-card-text {
+  margin: 0;
+  padding: 14px 18px;
+  font-size: 1.05rem;
+}
+
+/* ===== Choose one of three, on navy ===== */
+.pick-dark {
+  border-color: var(--home-on-navy-muted);
+}
+
+.pick-dark span {
+  color: var(--home-on-photo);
+}
+
+.pick-dark input:hover + span {
+  background-color: var(--home-navy-line);
+}
+
+.pick-dark input:checked + span {
+  background-color: var(--accent);
+}
+
+.pick-dark input:focus-visible + span {
+  outline-color: var(--home-on-photo);
+}
+
+/* ===== The daily board ===== */
+.board {
   color: var(--home-on-photo);
   background-color: var(--home-navy);
 }
 
-.home-styles-inner {
-  display: grid;
-  grid-template-columns: 5fr 6fr;
-  gap: 64px;
-  align-items: start;
+.board-inner {
   max-width: 1440px;
   margin: 0 auto;
   padding: 112px var(--home-gutter);
 }
 
-.home-styles .home-button {
-  margin-top: 36px;
-}
-
-.home-prices {
-  margin: 0;
-}
-
-.home-price {
+.board-head {
   display: flex;
-  gap: 24px;
+  flex-wrap: wrap;
+  gap: 28px;
   justify-content: space-between;
-  align-items: baseline;
-  padding: 22px 0;
+  align-items: end;
+  margin-bottom: 44px;
+}
+
+.board-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.board-table th,
+.board-table td {
+  padding: 12px 0 12px 24px;
+  text-align: right;
   border-bottom: 1px solid var(--home-navy-line);
 }
 
-.home-price:first-child {
-  padding-top: 0;
+.board-table th:first-child {
+  padding-left: 0;
+  text-align: left;
 }
 
-.home-price:last-child {
-  border-bottom: 0;
-}
-
-.home-price dt {
-  font-size: 1.4rem;
-  font-weight: 600;
-}
-
-.home-price dt span {
-  display: block;
+.board-table thead th {
   color: var(--home-on-navy-muted);
-  font-size: 1rem;
   font-weight: 400;
 }
 
-.home-price dd {
-  margin: 0;
-  font-size: clamp(2rem, 3.4vw, 3rem);
+.board-table tbody th {
+  font-size: clamp(1.25rem, 2.6vw, 2.1rem);
+  font-weight: 600;
+}
+
+.board-table td {
+  font-size: clamp(1.15rem, 2.6vw, 2.1rem);
   font-weight: 700;
+  white-space: nowrap;
+}
+
+/* Little flaps, one for each letter or number */
+.flaps {
+  display: inline-flex;
+  vertical-align: middle;
+  gap: 3px;
+}
+
+.flap {
+  width: 1.14em;
+  height: 1.5em;
+  line-height: 1.5em;
+  text-align: center;
+  background-image: linear-gradient(var(--flap-top) 50%, var(--flap-bg) 50%);      /* the fold across the middle */
+  border-radius: 4px;
+}
+
+.flap.is-turning {
+  animation: flap 0.09s linear;
+}
+
+@keyframes flap {
+  from { transform: rotateX(80deg); }
+}
+
+.board-rate .flaps:last-child {
+  margin-left: 0.4em;
+}
+
+.board-note {
+  margin: 24px 0 0;
+  color: var(--home-on-navy-muted);
+}
+
+.board-note a {
+  color: var(--home-on-photo);
+}
+
+/* ===== Destinations ===== */
+.places {
+  max-width: 1440px;
+  margin: 0 auto;
+  padding: 136px var(--home-gutter) 150px;
+}
+
+.places-list {
+  display: flex;
+  gap: 10px;
+  height: clamp(380px, 46vw, 620px);
+  margin: 56px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* The open picture takes most of the row */
+.places-list li {
+  flex: 1 1 0;
+  min-width: 0;
+  overflow: hidden;
+  border-radius: 8px;
+  transition: flex-grow 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.places-list li.is-open {
+  flex-grow: 4.5;
+}
+
+.places-list a {
+  position: relative;
+  display: block;
+  height: 100%;
+  color: var(--home-on-photo);
+  text-decoration: none;
+  background-color: var(--home-photo-base);
+}
+
+.places-list img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: calc(50% + var(--look-x, 0) * 25%) 50%;
+}
+
+/* Shade under the words */
+.places-list a::after {
+  content: "";
+  position: absolute;
+  inset: 45% 0 0;
+  background-image: linear-gradient(var(--home-shade-clear), var(--home-shade-caption));
+}
+
+/* Keyboard outline goes inside, because the corners are cut off */
+.site-body .places-list a:focus-visible {
+  outline: 4px solid var(--home-on-photo);
+  outline-offset: -8px;
+}
+
+.places-text {
+  position: absolute;
+  bottom: 22px;
+  left: 18px;
+  z-index: 1;
+  white-space: nowrap;
+}
+
+.places-name {
+  display: block;
+  font-size: clamp(1.15rem, 1.7vw, 1.6rem);
+  font-weight: 700;
+  line-height: 1.1;
+  transition: font-size 0.4s ease;
+}
+
+.places-list li.is-open .places-name {
+  font-size: clamp(2rem, 4.5vw, 4rem);
+  letter-spacing: -0.02em;
 }
 
 /* ===== Tablets and phones ===== */
-@media (max-width: 900px) {
-  .home-intro,
-  .home-styles-inner {
+@media (max-width: 1000px) {
+  .finder-head {
     grid-template-columns: 1fr;
-    gap: 28px;
+    gap: 44px;
   }
 
-  .home-intro {
-    padding-top: 80px;
-    padding-bottom: 64px;
+  .finder {
+    padding-top: 88px;
+    padding-bottom: 96px;
   }
 
-  .home-places {
-    padding-bottom: 80px;
-  }
-
-  .home-styles-inner {
-    gap: 48px;
+  .board-inner {
     padding-top: 80px;
     padding-bottom: 80px;
+  }
+
+  .places {
+    padding-top: 96px;
+    padding-bottom: 110px;
   }
 }
 
-@media (max-width: 600px) {
-  /* A smaller plane that stays on the screen */
-  .home-plane {
-    right: -54%;
-    bottom: 56%;
-    width: 52%;
+@media (max-width: 900px) {
+  /* Swipe sideways through the pictures */
+  .places-list {
+    height: 440px;
+    margin-left: calc(var(--home-gutter) * -1);
+    margin-right: calc(var(--home-gutter) * -1);
+    padding: 0 var(--home-gutter);
+    overflow-x: auto;
+    scroll-padding: 0 var(--home-gutter);
+    scroll-snap-type: x mandatory;
   }
+
+  .places-list li,
+  .places-list li.is-open {
+    flex: 0 0 min(78vw, 460px);
+    scroll-snap-align: start;
+  }
+
+  .places-name,
+  .places-list li.is-open .places-name {
+    font-size: 2.2rem;
+  }
+}
+
+@media (max-width: 700px) {
+  /* The mountain is taller here, so the name stands higher */
 
   .home-center {
-    padding-bottom: 56px;
+    top: 70%;
   }
 
-  /* One photo per row */
-  .home-places-list {
+  .scene-land-shade {
+    background-image: radial-gradient(ellipse 330px 190px at 50% 70%, var(--home-shade-text) 40%, var(--home-shade-clear));
+  }
+
+  .finder-form {
     grid-template-columns: minmax(0, 1fr);
-    gap: 36px;
   }
 
-  .home-places-list li,
-  .home-places-list li.is-wide {
+  .finder-summary {
+    margin-top: 48px;
+  }
+
+  /* Name and cost on one line, the flight path under them */
+  .finder-list a {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 2px 12px;
+    align-items: baseline;
+    padding: 16px 0 8px;
+  }
+
+  .finder-route {
+    grid-row: 2;
     grid-column: 1 / -1;
+  }
+
+  .finder-cost {
+    font-size: 1rem;
+  }
+
+  .board-head {
+    margin-bottom: 28px;
+  }
+
+  .board-table th,
+  .board-table td {
+    padding-left: 10px;
+  }
+
+  .board-table td {
+    font-size: 0.95rem;
+  }
+
+  .board-table tbody th {
+    font-size: 1.05rem;
+    line-height: 1.2;
+  }
+
+  .flaps {
+    gap: 1px;
+  }
+
+  .flap {
+    width: 1.02em;
+    border-radius: 2px;
+  }
+}
+
+/* Very small phones: the three-letter currency code goes under the rate */
+@media (max-width: 420px) {
+  .board-rate .flaps:last-child {
+    display: flex;
+    justify-content: end;
+    margin: 3px 0 0;
+  }
+}
+
+/* Nothing moves by itself for people who ask for less motion */
+@media (prefers-reduced-motion: reduce) {
+  .flap.is-turning {
+    animation: none;
+  }
+
+  .finder-name,
+  .finder-route::before,
+  .finder-route svg,
+  .finder-card,
+  .places-list li,
+  .places-name {
+    transition: none;
   }
 }

@@ -11,11 +11,11 @@ const timeout = 5000;                    // give up on a slow service after 5 se
 const maxSize = 200000;                  // refuse answers bigger than about 200 KB
 const maxAge = 7 * 24 * 60 * 60 * 1000;  // rates older than a week are not "today's rates"
 
-// The currencies our destinations use, for example ["JPY", "KRW", "EUR", "DOP"]
-const codes = [...new Set(Object.values(destinations).map(place => place.currency))];
+// The currencies our destinations use, for example ["JPY", "KRW", "EUR"]. Dollars need no rate.
+const codes = [...new Set(Object.values(destinations).map(place => place.currency))].filter(code => code !== "USD");
 
 // The fixed rates from budgetMath.js, used for the safety check and as the last resort
-const sampleRates = Object.fromEntries(Object.values(destinations).map(place => [place.currency, place.perDollar]));
+const sampleRates = Object.fromEntries(Object.values(destinations).filter(place => place.currency !== "USD").map(place => [place.currency, place.perDollar]));
 
 let latest = null;        // the newest good rates
 let nextTry = 0;          // when we may ask again

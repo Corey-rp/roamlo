@@ -16,11 +16,13 @@
   <link rel="icon" href="/favicon.svg">       <!-- Browser tab icon -->
   <link rel="stylesheet" href="style.css">    <!-- Shared colors and the theme toggle -->
   <link rel="stylesheet" href="site.css">     <!-- Top bar, buttons and footer -->
+  <link rel="stylesheet" href="scene.css">    <!-- The mountain scene -->
   <link rel="stylesheet" href="home.css">     <!-- Layout for the landing page -->
   <script src="script.js"></script>           <!-- Loads the light / dark mode script -->
   <script src="account.js"></script>          <!-- Shows the username and Log out button -->
+  <script src="cursor.js"></script>           <!-- The little plane that follows the mouse -->
   <script src="budgetMath.js"></script>       <!-- Sample costs and budget math -->
-  <script src="home.js"></script>             <!-- Fills in the prices on this page -->
+  <script src="home.js"></script>             <!-- The moving parts of this page -->
 </head>
 
 <body class="site-body home-body">
@@ -28,26 +30,51 @@
   <!-- Lets keyboard users jump past the top bar -->
   <a class="skip-link" href="#main">Skip to content</a>
 
-  <!-- Hero: full screen photo with the wordmark -->
+  <!-- Hero: the photo is cut into two layers (sky and land) so the name can rise from behind the mountain -->
   <header class="home-hero">
-    <img
-      class="home-photo"
-      src="images/coast.jpg"
-      srcset="images/coast-small.jpg 1000w, images/coast.jpg 1672w"
-      sizes="(max-aspect-ratio: 16/9) 178vh, 100vw"
-      alt="Afternoon view of a forested mountain above a small beach and turquoise bay"
-      fetchpriority="high"
-    >
-    <div class="home-shade"></div>      <!-- Navy shade so white text on the photo is readable -->
 
-    <!-- Top bar: page links, account area and theme toggle -->
+    <!-- Back layer: sky, stars for dark mode, and a shade so the white name is readable -->
+    <img class="scene scene-sky" src="images/scene-sky.jpg" alt="" fetchpriority="high">
+    <div class="scene-stars"></div>
+    <div class="scene-shade"></div>
+
+    <!-- Middle layer: the name and a plane that flies past once -->
+    <h1 class="scene-word">RoamLo</h1>
+    <svg class="scene scene-flight" viewBox="0 0 1672 1301" aria-hidden="true">
+      <mask id="flight-mask">
+        <path class="flight-reveal" pathLength="1" d="M230 760C380 420 700 190 1010 235S1430 430 1520 720"/>
+      </mask>
+      <path class="flight-trail" mask="url(#flight-mask)" d="M230 760C380 420 700 190 1010 235S1430 430 1520 720"/>
+      <g class="flight-plane">
+        <path transform="rotate(90) scale(3) translate(-12 -12)" d="M21 16v-2l-8-5V3.500C13 2.700 12.300 2 11.500 2S10 2.700 10 3.500V9l-8 5v2l8-2.500V19l-2 1.500V22l3.500-1 3.500 1v-1.500L13 19v-5.500l8 2.500z"/>
+      </g>
+    </svg>
+
+    <!-- Front layer: the mountain, beach and water -->
+    <img
+      class="scene scene-land"
+      src="images/scene-land.webp"
+      srcset="images/scene-land-small.webp 1000w, images/scene-land.webp 1672w"
+      sizes="(max-aspect-ratio: 9/7) 129vh, 100vw"
+      alt="Afternoon view of a forested mountain above a small beach and turquoise bay"
+    >
+    <div class="scene-land-shade"></div>
+
+    <!-- Top bar: name, account area, theme toggle and page links -->
     <nav class="home-top" aria-label="Main">
+      <!-- Page links. On phones this row slides sideways. -->
       <div class="home-links">
-        <a href="budget.html">Trip budgets</a>
-        <a href="about.html">About</a>
+        <a href="/budget.html">Trip budgets</a>
+        <a href="/compare.html">Compare</a>
+        <a href="/surprise.html">Surprise me</a>
+        <a href="/when.html">When to go</a>
+        <a href="/savings.html">Savings goal</a>
+        <a href="/packing.html">Packing list</a>
+        <a href="/tracker">Trip tracker</a>
+        <a href="/about.html">About</a>
       </div>
 
-      <a class="login-link" href="login.html">Log in</a>      <!-- Link to the login page, hidden after logging in -->
+      <a class="login-link" href="/login.html">Log in</a>      <!-- Link to the login page, hidden after logging in -->
 
       <!-- Shown by account.js only when someone is logged in -->
       <div class="account-box" hidden>
@@ -63,23 +90,8 @@
       <button type="button" class="theme-toggle">Dark mode</button>      <!-- Button that switches between light and dark mode -->
     </nav>
 
-    <!-- Mountain mark, wordmark, tagline and main button -->
+    <!-- Tagline and main button, on the dark slope of the mountain -->
     <div class="home-center">
-      <div class="home-mark" aria-hidden="true">
-
-        <!-- Mountain mark -->
-        <svg class="home-mountain" viewBox="0 0 210 130">
-          <path d="M2 127C24 112 33 88 47 63C53 55 60 57 65 64C79 47 90 21 101 4C105 -1 111 -1 115 5C127 31 139 60 153 78C157 69 163 58 170 66C179 84 192 104 208 117C190 109 177 104 166 102L157 102C155 107 154 111 153 116C133 99 117 73 101 45C89 63 79 84 66 97L69 81C50 99 31 119 2 127Z"/>
-        </svg>
-
-        <!-- Plane with a dashed trail -->
-        <svg class="home-plane" viewBox="0 0 200 150">
-          <path d="M6 144C48 104 92 76 144 58" stroke-width="3" stroke-linecap="round" stroke-dasharray="12 10"/>
-          <path class="plane-body" transform="translate(172 44) rotate(62) scale(2.5) translate(-12 -12)" d="M21 16v-2l-8-5V3.5C13 2.7 12.3 2 11.500 2S10 2.700 10 3.500V9l-8 5v2l8-2.500V19l-2 1.500V22l3.500-1 3.500 1v-1.500L13 19v-5.500l8 2.500z"/>
-        </svg>
-      </div>
-
-      <h1>RoamLo</h1>
       <p class="home-tagline">Travel plans that fit your budget.</p>
       <a class="home-button" href="budget.html">Plan my budget</a>
     </div>
@@ -88,65 +100,119 @@
   <!-- Main content below the photo -->
   <main id="main">
 
-    <!-- What RoamLo does -->
-    <section class="home-intro">
-      <h2>Know the cost before you book.</h2>
-      <div>
-        <p>
-          RoamLo adds up lodging, food, transport and activities, in local
-          currency and U.S. dollars. Pick a place, a trip length and a spending
-          style, then save the budget to your account.
-        </p>
-        <p>Prices are sample estimates per person, without flights. Weather and more destinations are planned.</p>
+    <!-- Budget finder: drag the budget and a plane flies toward each place -->
+    <section class="finder" aria-labelledby="finder-heading">
+      <div class="finder-head">
+        <h2 id="finder-heading">How far will your money go?</h2>
+
+        <!-- Hidden until home.js is ready, so nobody sees controls that do nothing -->
+        <form class="finder-form" hidden>
+          <div class="finder-money">
+            <label for="finder-budget">My budget</label>
+            <output class="finder-amount" for="finder-budget">$1,250</output>
+            <input type="range" id="finder-budget" name="budget" min="100" max="5000" step="50" value="1250" autocomplete="off">
+          </div>
+          <div class="finder-days">
+            <label for="finder-days">Days</label>
+            <input type="range" id="finder-days" name="days" min="1" max="21" step="1" value="7" autocomplete="off">
+            <output class="finder-day-count" for="finder-days">7</output>
+          </div>
+          <!-- Spending style: only one can be picked -->
+          <fieldset class="pick">
+            <legend class="sr-only">Spending style</legend>
+            <label><input type="radio" name="style" value="saver" autocomplete="off"><span>Saver</span></label>
+            <label><input type="radio" name="style" value="standard" autocomplete="off" checked><span>Standard</span></label>
+            <label><input type="radio" name="style" value="splurge" autocomplete="off"><span>Splurge</span></label>
+          </fieldset>
+        </form>
+      </div>
+
+      <p class="finder-summary" role="status"></p>      <!-- home.js says how many places fit -->
+
+      <!-- One row for each place. home.js moves the planes and opens the calculator with the same choices. -->
+      <ul class="finder-list">
+        <li><a href="budget.html?destination=tokyo" data-place="tokyo"><span class="finder-name">Tokyo</span><span class="finder-route" aria-hidden="true"></span><span class="finder-cost">$194 a day</span></a></li>
+        <li><a href="budget.html?destination=seoul" data-place="seoul"><span class="finder-name">Seoul</span><span class="finder-route" aria-hidden="true"></span><span class="finder-cost">$128 a day</span></a></li>
+        <li><a href="budget.html?destination=santodomingo" data-place="santodomingo"><span class="finder-name">Santo Domingo</span><span class="finder-route" aria-hidden="true"></span><span class="finder-cost">$103 a day</span></a></li>
+        <li><a href="budget.html?destination=marrakech" data-place="marrakech"><span class="finder-name">Marrakech</span><span class="finder-route" aria-hidden="true"></span><span class="finder-cost">$88 a day</span></a></li>
+        <li><a href="budget.html?destination=amsterdam" data-place="amsterdam"><span class="finder-name">Amsterdam</span><span class="finder-route" aria-hidden="true"></span><span class="finder-cost">$230 a day</span></a></li>
+        <li><a href="budget.html?destination=capetown" data-place="capetown"><span class="finder-name">Cape Town</span><span class="finder-route" aria-hidden="true"></span><span class="finder-cost">$172 a day</span></a></li>
+      </ul>
+      <p class="finder-note">Sample estimates per person with fixed exchange rates. Flights are not included.</p>
+
+      <!-- Picture card that follows the mouse over the list (decoration, the same facts are in the calculator) -->
+      <div class="finder-card" aria-hidden="true">
+        <img class="finder-card-photo" alt="">
+        <p class="finder-card-text"></p>
       </div>
     </section>
 
-    <!-- Destinations: each photo opens the calculator with that place already chosen -->
-    <section class="home-places" aria-label="Destinations">
-      <ul class="home-places-list">
-        <li class="is-wide">
+    <!-- Airport style board: the numbers flip when the spending style changes -->
+    <section class="board" aria-labelledby="board-heading">
+      <div class="board-inner">
+        <div class="board-head">
+          <h2 id="board-heading">The daily board</h2>
+          <form class="board-form" hidden>
+            <fieldset class="pick pick-dark">
+              <legend class="sr-only">Spending style for the board</legend>
+              <label><input type="radio" name="style" value="saver" autocomplete="off"><span>Saver</span></label>
+              <label><input type="radio" name="style" value="standard" autocomplete="off" checked><span>Standard</span></label>
+              <label><input type="radio" name="style" value="splurge" autocomplete="off"><span>Splurge</span></label>
+            </fieldset>
+          </form>
+        </div>
+
+        <!-- home.js turns the numbers into flaps and adds live exchange rates -->
+        <table class="board-table">
+          <thead>
+            <tr>
+              <th scope="col">Place</th>
+              <th scope="col">$1 buys</th>
+              <th scope="col">One day</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr data-place="tokyo"><th scope="row">Tokyo</th><td class="board-rate">159.8 JPY</td><td class="board-day">$194</td></tr>
+            <tr data-place="seoul"><th scope="row">Seoul</th><td class="board-rate">1328 KRW</td><td class="board-day">$128</td></tr>
+            <tr data-place="amsterdam"><th scope="row">Amsterdam</th><td class="board-rate">0.93 EUR</td><td class="board-day">$230</td></tr>
+            <tr data-place="santodomingo"><th scope="row">Santo Domingo</th><td class="board-rate">61.36 DOP</td><td class="board-day">$103</td></tr>
+            <tr data-place="marrakech"><th scope="row">Marrakech</th><td class="board-rate">10.06 MAD</td><td class="board-day">$88</td></tr>
+            <tr data-place="capetown"><th scope="row">Cape Town</th><td class="board-rate">17.38 ZAR</td><td class="board-day">$172</td></tr>
+          </tbody>
+        </table>
+        <p class="board-note">Exchange rates are samples. Daily costs use fixed sample rates.</p>      <!-- home.js adds where live rates came from -->
+      </div>
+    </section>
+
+    <!-- Destinations: the picture being pointed at opens up. Each one opens the calculator with that place chosen. -->
+    <section class="places" aria-labelledby="places-heading">
+      <h2 id="places-heading">Pick a street to get lost on.</h2>
+      <ul class="places-list">
+        <li class="is-open">
           <a href="budget.html?destination=tokyo">
-            <img src="images/tokyo.jpg" width="1536" height="1024" loading="lazy" alt="Street with a railway crossing, a red door curtain and autumn leaves">
-            <span class="home-place-text">
-              <span class="home-place-name">Tokyo, Japan</span>
-              <span class="home-place-cost"><span data-daily="tokyo">$73</span> a day</span>
-            </span>
+            <img src="images/tokyo.jpg" srcset="images/tokyo-small.jpg 900w, images/tokyo.jpg 1536w" sizes="(max-width: 900px) 100vw, 50vw" width="1536" height="1024" loading="lazy" alt="Street with a railway crossing, a red door curtain and autumn leaves">
+            <span class="places-text"><span class="places-name">Tokyo</span> <span class="places-country">Japan</span></span>
+          </a>
+        </li>
+        <li>
+          <a href="budget.html?destination=marrakech">
+            <img src="images/marrakech.jpg" srcset="images/marrakech-small.jpg 900w, images/marrakech.jpg 1536w" sizes="(max-width: 900px) 100vw, 50vw" width="1536" height="1024" loading="lazy" alt="Narrow lane between worn pink walls, with a studded door, a cat and clay pots">
+            <span class="places-text"><span class="places-name">Marrakech</span> <span class="places-country">Morocco</span></span>
           </a>
         </li>
         <li>
           <a href="budget.html?destination=seoul">
-            <img src="images/seoul.jpg" width="1536" height="1024" loading="lazy" alt="Sloping lane between tiled-roof houses and brick apartments, with a rocky mountain behind">
-            <span class="home-place-text">
-              <span class="home-place-name">Seoul, South Korea</span>
-              <span class="home-place-cost"><span data-daily="seoul">$62</span> a day</span>
-            </span>
+            <img src="images/seoul.jpg" srcset="images/seoul-small.jpg 900w, images/seoul.jpg 1536w" sizes="(max-width: 900px) 100vw, 50vw" width="1536" height="1024" loading="lazy" alt="Sloping lane between tiled-roof houses and brick apartments, with a rocky mountain behind">
+            <span class="places-text"><span class="places-name">Seoul</span> <span class="places-country">South Korea</span></span>
+          </a>
+        </li>
+        <li>
+          <a href="budget.html?destination=capetown">
+            <img src="images/capetown.jpg" srcset="images/capetown-small.jpg 900w, images/capetown.jpg 1536w" sizes="(max-width: 900px) 100vw, 50vw" width="1536" height="1024" loading="lazy" alt="Sloping street of brightly painted houses below a rocky mountain">
+            <span class="places-text"><span class="places-name">Cape Town</span> <span class="places-country">South Africa</span></span>
           </a>
         </li>
       </ul>
-    </section>
-
-    <!-- Same trip in three spending styles -->
-    <section class="home-styles">
-      <div class="home-styles-inner">
-        <div>
-          <h2>One week in Tokyo, three ways.</h2>
-          <a class="home-button" href="budget.html?destination=tokyo">Plan my budget</a>
-        </div>
-        <dl class="home-prices">
-          <div class="home-price">
-            <dt>Saver <span>Hostels, street food, free sights</span></dt>
-            <dd data-week="saver">$336</dd>
-          </div>
-          <div class="home-price">
-            <dt>Standard <span>Simple hotels, casual meals</span></dt>
-            <dd data-week="standard">$511</dd>
-          </div>
-          <div class="home-price">
-            <dt>Splurge <span>Nicer hotels, restaurants, tours</span></dt>
-            <dd data-week="splurge">$1,134</dd>
-          </div>
-        </dl>
-      </div>
     </section>
 
   </main>

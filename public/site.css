@@ -14,10 +14,16 @@
   --home-navy: #0b1f3a;                /* navy band */
   --home-navy-line: #2c456b;           /* lines on the navy band */
   --home-photo-base: #16405c;          /* shown behind the photo while it loads */
-  --home-shade-top: rgba(8, 22, 43, 0.72);      /* shade over the top of the photo */
-  --home-shade-sky: rgba(8, 22, 43, 0.2);       /* shade over the sky */
-  --home-shade-middle: rgba(8, 22, 43, 0.1);   /* shade behind the wordmark */
-  --home-shade-bottom: rgba(8, 22, 43, 0.15);   /* shade over the water */
+  --home-quiet: #7f8da1;               /* big names of places that cost too much */
+  --home-dash: #8494aa;                /* dashed flight paths */
+  --flap-bg: #1e3a63;                  /* flaps on the daily board, bottom half */
+  --flap-top: #162d50;                 /* top half */
+  --tool-bar: #2a78d6;                 /* bars on the tool pages */
+  --ticket-shadow: rgba(11, 31, 58, 0.55);      /* shadow under the trip ticket */
+  --home-shade-top: rgba(8, 22, 43, 0.62);      /* shade over the top of the sky */
+  --home-shade-sky: rgba(8, 22, 43, 0.2);       /* shade over the rest of the sky */
+  --home-shade-sun: rgba(8, 22, 43, 0.5);       /* extra shade over the bright clouds */
+  --home-shade-caption: rgba(8, 22, 43, 0.85);  /* shade under words on pictures */
   --home-shade-text: rgba(8, 22, 43, 0.52);     /* extra shade right behind the words */
   --home-shade-clear: rgba(8, 22, 43, 0);       /* where that shade fades out */
   --page-shade-top: rgba(8, 22, 43, 0.8);      /* shade over the photo strip, top */
@@ -35,6 +41,12 @@ html[data-theme="dark"] {
   --home-muted: #a9b8cc;
   --home-line: #2a3a52;
   --home-link: #8cc4ff;
+  --home-quiet: #6f83a0;
+  --home-dash: #6f83a0;
+  --flap-bg: #1a3054;
+  --flap-top: #132443;
+  --tool-bar: #3987e5;
+  --ticket-shadow: rgba(3, 10, 22, 0.9);
   --home-navy: #08162b;
   --home-navy-line: #24395a;
 }
@@ -94,12 +106,52 @@ body.site-body {
   text-underline-offset: 4px;
 }
 
-/* Page links on the left push everything else to the right */
+/* Page links: a row of their own that can slide sideways when it does not fit */
 .home-links {
   display: flex;
-  gap: 28px;
-  align-items: baseline;
-  margin-right: auto;
+  order: 9;
+  gap: 4px;
+  width: calc(100% + 28px);
+  margin: 0 -14px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.home-links::-webkit-scrollbar {
+  display: none;
+}
+
+.home-links a {
+  flex: none;
+  padding: 8px 14px;
+  border-radius: var(--home-pill);
+}
+
+.home-top .home-links a:hover {
+  text-decoration: none;
+  background-color: var(--home-toggle-bg);
+}
+
+/* Home has no small name, so the links share the first row with the account area */
+.home-body .home-links {
+  flex: 1 1 auto;
+  order: 0;
+  width: auto;
+}
+
+/* The page you are on */
+.home-top .home-links a[aria-current="page"] {
+  color: var(--button-text);
+  text-decoration: none;
+  background-color: var(--home-on-photo);
+}
+
+.home-links a:focus-visible {
+  outline-offset: -3px;
+}
+
+.home-links a[aria-current="page"]:focus-visible {
+  outline-color: var(--button-text);
 }
 
 /* Username, My budgets and Log out in one row */
@@ -149,6 +201,7 @@ body.site-body {
   font-size: 1.35rem;
   font-weight: 700;
   letter-spacing: -0.01em;
+  margin-right: auto;
 }
 
 /* Underline shows which page you are on */
@@ -171,11 +224,210 @@ body.site-body {
   text-decoration: none;
   background-color: var(--accent);
   border-radius: var(--home-pill);
-  transition: background-color 0.15s ease;
 }
 
 .home-button:hover {
   background-color: var(--accent-hover);
+}
+
+/* ===== Menu for phones and small tablets ===== */
+/* script.js adds the Menu button and the has-menu class. Without JavaScript the links slide sideways. */
+.menu-toggle {
+  display: none;
+}
+
+@media (max-width: 900px) {
+  .has-menu .home-top > * {
+    display: none;
+  }
+
+  .has-menu .home-top > .home-name,
+  .has-menu .home-top > .menu-toggle {
+    display: flex;
+  }
+
+  .has-menu .home-name {
+    flex: 1;
+  }
+
+  .menu-toggle {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    min-height: 44px;
+    margin-left: auto;
+    padding: 6px 16px 6px 14px;
+    color: var(--home-on-photo);
+    font-size: 1rem;
+    font-weight: 600;
+    background-color: var(--home-toggle-bg);
+    border: 1px solid var(--home-on-photo);
+    border-radius: var(--home-pill);
+    cursor: pointer;
+  }
+
+  .home-top .menu-toggle:focus-visible {
+    outline: 3px solid var(--home-on-photo);
+    outline-offset: 3px;
+  }
+
+  /* Three lines that turn into an X */
+  .menu-icon,
+  .menu-icon::before,
+  .menu-icon::after {
+    display: block;
+    width: 18px;
+    height: 2px;
+    background-color: currentColor;
+    border-radius: 2px;
+    transition: transform 0.25s ease, background-color 0.25s ease;
+  }
+
+  .menu-icon {
+    position: relative;
+  }
+
+  .menu-icon::before,
+  .menu-icon::after {
+    content: "";
+    position: absolute;
+    left: 0;
+  }
+
+  .menu-icon::before {
+    top: -6px;
+  }
+
+  .menu-icon::after {
+    top: 6px;
+  }
+
+  .is-open .menu-icon {
+    background-color: transparent;
+  }
+
+  .is-open .menu-icon::before {
+    transform: translateY(6px) rotate(45deg);
+  }
+
+  .is-open .menu-icon::after {
+    transform: translateY(-6px) rotate(-45deg);
+  }
+
+  /* The open menu covers the whole screen */
+  html.menu-open {
+    overflow: hidden;
+  }
+
+  .has-menu .home-top.is-open {
+    position: fixed;
+    inset: 0;
+    z-index: 60;
+    align-content: flex-start;
+    overflow-y: auto;
+    background-color: var(--home-navy);
+  }
+
+  .has-menu .home-top.is-open > :not([hidden]) {
+    display: flex;
+  }
+
+  /* Big page links, one under another */
+  .has-menu .home-top.is-open .home-links {
+    flex-direction: column;
+    order: 1;
+    width: 100%;
+    margin: 16px 0 0;
+    padding: 0;
+    overflow: visible;
+    mask-image: none;
+  }
+
+  .has-menu .home-top.is-open .home-links a {
+    padding: 10px 0;
+    font-size: clamp(1.6rem, 7vw, 2.4rem);
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    border-radius: 0;
+  }
+
+  .has-menu .home-top.is-open .home-links a:hover {
+    background-color: transparent;
+    text-decoration: underline;
+  }
+
+  /* The page you are on gets a short line in front instead of a filled pill */
+  .has-menu .home-top.is-open .home-links a[aria-current="page"] {
+    color: var(--home-on-photo);
+    text-decoration: none;
+    background-color: transparent;
+  }
+
+  .has-menu .home-top.is-open .home-links a[aria-current="page"]::before {
+    content: "";
+    display: inline-block;
+    width: 18px;
+    height: 4px;
+    margin: 0 12px 0.2em 0;
+    vertical-align: middle;
+    background-color: var(--accent);
+    border-radius: 2px;
+  }
+
+  .has-menu .home-top.is-open .home-links a[aria-current="page"]:focus-visible {
+    outline-color: var(--home-on-photo);
+  }
+
+  /* Account and theme at the bottom, on their own lines */
+  .has-menu .home-top.is-open .login-link,
+  .has-menu .home-top.is-open .account-box,
+  .has-menu .home-top.is-open .theme-toggle {
+    order: 2;
+  }
+
+  .has-menu .home-top.is-open .login-link {
+    width: 100%;
+    margin: 20px 0 0;
+    padding-top: 20px;
+    font-size: 1.25rem;
+    border-top: 1px solid var(--home-navy-line);
+  }
+
+  .has-menu .home-top.is-open .account-box {
+    flex-wrap: wrap;
+    gap: 12px 20px;
+    width: 100%;
+    margin: 20px 0 0;
+    padding-top: 20px;
+    border-top: 1px solid var(--home-navy-line);
+  }
+
+  .has-menu .home-top.is-open .account-name {
+    flex: 1 0 100%;
+  }
+
+  .has-menu .home-top.is-open .theme-toggle {
+    order: 3;
+    margin: 16px 0 24px;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .has-menu .home-top.is-open {
+      animation: menu-in 0.25s ease-out;
+    }
+  }
+}
+
+@keyframes menu-in {
+  from { opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .menu-icon,
+  .menu-icon::before,
+  .menu-icon::after {
+    transition: none;
+  }
 }
 
 /* ===== Page header on the inner pages ===== */
@@ -202,20 +454,32 @@ body.site-body {
   background-image: linear-gradient(var(--page-shade-top), var(--page-shade-bottom));
 }
 
+/* The photo ends in the outline of the RoamLo mountain */
+.page-head::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  bottom: -1px;
+  left: 0;
+  height: clamp(48px, 8vw, 120px);
+  background-color: var(--home-bg);
+  mask: url("images/ridge.svg") 0 0 / 100% 100% no-repeat;
+}
+
 /* Title and the line under it */
 .page-title {
   position: relative;
   max-width: 1440px;
   margin: 0 auto;
-  padding: 72px var(--home-gutter) 56px;
+  padding: 88px var(--home-gutter) calc(clamp(48px, 8vw, 120px) + 44px);
 }
 
 .page-title h1 {
   margin: 0;
-  font-size: clamp(2.5rem, 5.5vw, 4.5rem);
-  font-weight: 700;
-  line-height: 1.04;
-  letter-spacing: -0.02em;
+  font-size: clamp(2.75rem, 7vw, 6rem);
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.03em;
   overflow-wrap: anywhere;
 }
 
@@ -228,7 +492,7 @@ body.site-body {
 .page-main {
   max-width: 1440px;
   margin: 0 auto;
-  padding: 64px var(--home-gutter) 96px;
+  padding: 56px var(--home-gutter) 72px;
 }
 
 .page-main h2 {
@@ -344,6 +608,17 @@ body.site-body {
   stroke-linejoin: round;
 }
 
+/* Faded until the rates arrive */
+.convert.is-loading .convert-form,
+.convert.is-loading .convert-result {
+  opacity: 0.45;
+}
+
+.convert-form,
+.convert-result {
+  transition: opacity 0.3s ease;
+}
+
 .convert-result {
   margin: 28px 0 0;
   font-size: clamp(2rem, 4vw, 3rem);
@@ -367,13 +642,359 @@ body.site-body {
   color: var(--home-link);
 }
 
-/* ===== Footer ===== */
-.home-footer {
-  max-width: 1440px;
-  margin: 0 auto;
-  padding: 40px var(--home-gutter) 56px;
+/* ===== Trip ticket (the calculator) ===== */
+/* The estimate looks like the tear-off part of a ticket */
+.site-body .calc {
+  overflow: visible;
+  border: 0;
+  border-radius: 8px;
+  box-shadow: 0 24px 60px -30px var(--ticket-shadow);
+}
+
+.site-body .calc-form {
+  border: 1px solid var(--border);
+  border-right: 0;
+  border-radius: 8px 0 0 8px;
+}
+
+.site-body .calc-results {
+  position: relative;
+  padding-left: 44px;
+  border-radius: 0 8px 8px 0;
+}
+
+/* Dashed tear line */
+.site-body .calc-results::before {
+  content: "";
+  position: absolute;
+  top: 20px;
+  bottom: 20px;
+  left: 0;
+  border-left: 3px dashed var(--home-on-navy-muted);
+}
+
+/* Round notches at both ends of the tear line */
+.site-body .calc-results::after {
+  content: "";
+  position: absolute;
+  top: -14px;
+  bottom: -14px;
+  left: -14px;
+  width: 28px;
+  background-image:
+    radial-gradient(circle 14px at 50% 14px, var(--home-bg) 97%, transparent),
+    radial-gradient(circle 14px at 50% calc(100% - 14px), var(--home-bg) 97%, transparent);
+  pointer-events: none;
+}
+
+.site-body .calc-total {
+  font-size: clamp(3.5rem, 7vw, 5.75rem);
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Line under each cost, as long as its share of the trip (budget.js sets --share) */
+.site-body .calc-table tbody tr {
+  background-image: linear-gradient(var(--accent), var(--accent));
+  background-repeat: no-repeat;
+  background-position: 0 100%;
+  background-size: var(--share, 0%) 3px;
+}
+
+/* Spending styles: the whole row lights up when picked */
+.site-body .calc-styles label {
+  margin-top: 8px;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  transition: border-color 0.2s ease, background-color 0.2s ease;
+}
+
+.site-body .calc-styles label:hover {
+  border-color: var(--field-border);
+}
+
+.site-body .calc-styles label:has(:checked) {
+  background-color: var(--box-bg);
+  border-color: var(--home-link);
+}
+
+/* Where are you staying: the price, then the nights and people */
+.calc-stay {
+  margin-top: 24px;
+}
+
+.calc-stay legend {
+  margin-bottom: 8px;
+}
+
+.stay-details {
+  display: grid;
+  gap: 14px;
+  margin-top: 14px;
+  padding: 16px;
+  background-color: var(--box-bg);
+  border-radius: 8px;
+}
+
+.stay-price,
+.stay-count {
+  display: grid;
+  gap: 12px;
+}
+
+.stay-price {
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1fr);
+}
+
+.stay-count {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.stay-details label {
+  display: block;
+  margin-bottom: 6px;
+  color: var(--box-text);
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+
+.site-body .stay-details input,
+.site-body .stay-details select {
+  background-color: var(--card-bg);
+}
+
+.stay-note {
+  margin: 10px 0 0;
   color: var(--home-muted);
   font-size: 0.95rem;
+}
+
+.stay-note:empty {
+  display: none;
+}
+
+/* Photo in the page header fades to the chosen place */
+.page-head-photo {
+  transition: opacity 0.6s ease;
+}
+
+.page-head-photo.is-coming {
+  opacity: 0;
+}
+
+/* ===== Saved budgets ===== */
+/* Each one is a wide row that slides when pointed at */
+.site-body .saved-list {
+  background-color: transparent;
+  border: 0;
+  border-top: 1px solid var(--home-line);
+  border-radius: 0;
+}
+
+.site-body .saved-list li {
+  position: relative;
+  padding: 22px 0;
+  border-bottom: 1px solid var(--home-line);
+}
+
+.site-body .saved-text a {
+  color: var(--home-text);
+  font-size: clamp(1.5rem, 3vw, 2.5rem);
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  text-decoration: none;
+}
+
+/* The whole row can be clicked */
+.site-body .saved-text a::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+
+.site-body .saved-list li:hover .saved-text a {
+  color: var(--home-link);
+}
+
+.site-body .saved-total {
+  font-size: clamp(1.5rem, 3vw, 2.5rem);
+  font-weight: 800;
+  transition: translate 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.site-body .saved-list li:hover .saved-total {
+  translate: -16px 0;
+}
+
+/* ===== Sliders ===== */
+/* Sliders: a dashed flight path with a round handle */
+.site-body input[type="range"] {
+  width: 100%;
+  height: 44px;
+  margin: 0;
+  background-color: transparent;
+  cursor: grab;
+  appearance: none;
+}
+
+.site-body input[type="range"]:active {
+  cursor: grabbing;
+}
+
+.site-body input[type="range"]::-webkit-slider-runnable-track {
+  height: 4px;
+  background-image: repeating-linear-gradient(90deg, var(--home-dash) 0 10px, transparent 10px 18px);
+}
+
+.site-body input[type="range"]::-moz-range-track {
+  height: 4px;
+  background-image: repeating-linear-gradient(90deg, var(--home-dash) 0 10px, transparent 10px 18px);
+}
+
+.site-body input[type="range"]::-webkit-slider-thumb {
+  width: 34px;
+  height: 34px;
+  margin-top: -15px;
+  background-color: var(--accent);
+  border: 4px solid var(--home-text);
+  border-radius: 50%;
+  transition: scale 0.15s ease;
+  appearance: none;
+}
+
+.site-body input[type="range"]::-moz-range-thumb {
+  width: 26px;
+  height: 26px;
+  background-color: var(--accent);
+  border: 4px solid var(--home-text);
+  border-radius: 50%;
+}
+
+.site-body input[type="range"]:hover::-webkit-slider-thumb {
+  scale: 1.12;
+}
+
+.site-body input[type="range"]:focus-visible {
+  outline: 3px solid var(--home-link);
+  outline-offset: 2px;
+}
+
+/* ===== Choose one of three ===== */
+.pick {
+  display: inline-flex;
+  margin: 0;
+  padding: 4px;
+  border: 1px solid var(--field-border);
+  border-radius: var(--home-pill);
+}
+
+.pick label {
+  position: relative;
+  cursor: pointer;
+}
+
+/* The real radio button covers the whole label, so it can still be reached by keyboard */
+.pick input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.pick span {
+  display: block;
+  padding: 9px 18px;
+  color: var(--home-text);
+  font-weight: 600;
+  border-radius: var(--home-pill);
+  transition: background-color 0.2s ease;
+}
+
+.pick input:hover + span {
+  background-color: var(--box-bg);
+}
+
+.pick input:checked + span {
+  color: var(--button-text);
+  background-color: var(--accent);
+}
+
+.pick input:focus-visible + span {
+  outline: 3px solid var(--home-link);
+  outline-offset: 2px;
+}
+
+/* The New budget form on My budgets: a card, two columns when there is room */
+.site-body .new-budget {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 24px;
+  max-width: 820px;
+  padding: 28px;
+  background-color: var(--card-bg);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+.page-main .soft a {
+  color: var(--home-link);
+}
+
+.new-budget .calc-stay,
+.new-budget .primary-button {
+  grid-column: 1 / -1;
+}
+
+.new-budget .primary-button {
+  justify-self: start;
+  margin-top: 8px;
+}
+
+@media (max-width: 600px) {
+  .site-body .new-budget {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 20px 16px;
+  }
+}
+
+/* ===== Footer ===== */
+/* Navy, with the outline of the RoamLo mountain along the top */
+.home-footer {
+  position: relative;
+  margin-top: clamp(70px, 12vw, 190px);
+  padding: 32px max(var(--home-gutter), calc((100% - 1440px) / 2 + var(--home-gutter))) 56px;
+  color: var(--home-on-navy-muted);
+  font-size: 0.95rem;
+  background-color: var(--home-navy);
+}
+
+.home-footer::before {
+  content: "";
+  position: absolute;
+  right: 0;
+  bottom: calc(100% - 1px);
+  left: 0;
+  height: clamp(70px, 12vw, 190px);
+  background-color: var(--home-navy);
+  mask: url("images/ridge.svg") 0 0 / 100% 100% no-repeat;
+  pointer-events: none;
+}
+
+/* Lighter at night, so the mountain still shows */
+html[data-theme="dark"] .home-footer,
+html[data-theme="dark"] .home-footer::before {
+  background-color: var(--box-bg);
+}
+
+.site-body .home-footer .plane-toggle:focus-visible {
+  outline-color: var(--home-on-photo);
 }
 
 .home-footer p {
@@ -391,9 +1012,9 @@ body.site-body {
     --home-gutter: 32px;
   }
 
-  /* The account row gets its own line under the links */
+  /* The account row gets its own line */
   .home-top .account-box {
-    order: 1;
+    order: 8;
     width: 100%;
     gap: 16px;
   }
@@ -424,35 +1045,17 @@ body.site-body {
     padding-top: 16px;
   }
 
-  .home-links {
-    gap: 12px;
+  .pick {
+    display: flex;
   }
 
-  /* Inner pages: the name and theme toggle share the first row, and the links get the next one */
-  .page-head .home-links {
-    display: contents;
+  .pick label {
+    flex: 1;
+    text-align: center;
   }
 
-  .page-head .home-name {
-    flex: 1 0 calc(100% - 140px);
-  }
-
-  .page-head .theme-toggle {
-    order: 1;
-    margin-left: auto;
-  }
-
-  .page-head .home-links a:not(.home-name),
-  .page-head .login-link {
-    order: 2;
-  }
-
-  .page-head .login-link {
-    margin-left: auto;
-  }
-
-  .page-head .account-box {
-    order: 3;
+  .pick span {
+    padding: 10px 8px;
   }
 
   /* Easier to tap */
@@ -461,13 +1064,25 @@ body.site-body {
     padding: 10px 0;
   }
 
+  /* The tabs reach both edges and fade out, which shows that there are more */
+  .home-top .home-links {
+    width: calc(100% + 2 * var(--home-gutter));
+    margin: 0 calc(-1 * var(--home-gutter));
+    padding: 0 48px 0 4px;
+    mask-image: linear-gradient(90deg, black calc(100% - 56px), transparent);
+  }
+
+  .home-links a {
+    padding: 10px 12px;
+  }
+
   .home-top .logout-button,
   .home-top .theme-toggle {
     padding: 6px 10px;
   }
 
   .page-title {
-    padding: 48px var(--home-gutter) 40px;
+    padding: 48px var(--home-gutter) 92px;
   }
 
   .page-main {
@@ -488,11 +1103,58 @@ body.site-body {
   .convert-form .calc-field:first-child {
     grid-column: 1 / -1;
   }
+
+  /* The price gets its own line */
+  .stay-price {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .stay-price > :first-child {
+    grid-column: 1 / -1;
+  }
 }
 
-/* No color fades for people who ask for less motion */
+/* Phones: the ticket tears across instead of down */
+@media (max-width: 700px) {
+  .site-body .calc-form {
+    border-right: 1px solid var(--border);
+    border-bottom: 0;
+    border-radius: 8px 8px 0 0;
+  }
+
+  .site-body .calc-results {
+    padding-top: 40px;
+    padding-left: 16px;
+    border-radius: 0 0 8px 8px;
+  }
+
+  .site-body .calc-results::before {
+    top: 0;
+    right: 20px;
+    bottom: auto;
+    left: 20px;
+    border-top: 3px dashed var(--home-on-navy-muted);
+    border-left: 0;
+  }
+
+  .site-body .calc-results::after {
+    top: -14px;
+    right: 0;
+    bottom: auto;
+    left: 0;
+    width: auto;
+    height: 28px;
+    background-image:
+      radial-gradient(circle 14px at 0 50%, var(--home-bg) 97%, transparent),
+      radial-gradient(circle 14px at 100% 50%, var(--home-bg) 97%, transparent);
+  }
+}
+
+/* Nothing slides or fades for people who ask for less motion */
 @media (prefers-reduced-motion: reduce) {
-  .home-button {
+  .page-head-photo,
+  .site-body .calc-styles label,
+  .site-body .saved-total {
     transition: none;
   }
 }

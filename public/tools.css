@@ -1,0 +1,1218 @@
+/* Layout for the planning tools: Compare, Surprise me, When to go, Savings goal, Packing list and Trip tracker */
+/* Pages load style.css and site.css first, so their color variables and form styles still apply */
+
+/* ===== Shared by every tool ===== */
+/* The choices at the top: as many columns as fit */
+.tool-form {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr));
+  gap: 24px 32px;
+  align-items: end;
+}
+
+.tool-form .calc-field {
+  margin: 0;
+}
+
+.tool-form .pick {
+  justify-self: start;
+}
+
+/* Date boxes match the other boxes */
+.calc-field input[type="date"] {
+  width: 100%;
+  min-height: 46px;
+  padding: 10px 12px;
+  font: inherit;
+  color: var(--text);
+  background-color: var(--page-bg);
+  border: 1px solid var(--field-border);
+  border-radius: 8px;
+}
+
+.calc-field input[type="date"][aria-invalid="true"] {
+  border-color: var(--warning-text);
+}
+
+/* A slider with its name on the left and its value on the right */
+.tool-slider {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: baseline;
+}
+
+.tool-slider label {
+  color: var(--home-muted);
+  font-weight: 600;
+}
+
+.tool-slider output {
+  font-size: 2rem;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+.tool-slider input {
+  grid-column: 1 / -1;
+}
+
+/* The sentence that answers the question */
+.tool-headline {
+  max-width: 26ch;
+  margin: 64px 0 32px;
+  font-size: clamp(1.75rem, 3.6vw, 3rem);
+  font-weight: 700;
+  line-height: 1.12;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+
+.tool-problem {
+  margin: 20px 0 0;
+  color: var(--warning-text);
+  font-weight: 600;
+}
+
+.tool-problem:empty {
+  display: none;
+}
+
+.tool-note {
+  max-width: 80ch;
+  margin: 40px 0 0;
+  color: var(--home-muted);
+  font-size: 0.95rem;
+}
+
+.tool-note a,
+.tool-links a:not(.primary-button) {
+  color: var(--home-link);
+}
+
+.tool-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 24px;
+  align-items: center;
+  margin: 24px 0 0;
+}
+
+.tool-links a:not(.primary-button) {
+  padding: 8px 0;
+  font-weight: 600;
+}
+
+/* Weather to know about: a sign, a title and a short list */
+.tool-warning {
+  display: grid;
+  grid-template-columns: 28px 1fr;
+  gap: 2px 12px;
+  max-width: 62ch;
+  margin: 20px 0 0;
+  padding: 16px 18px;
+  color: var(--note-text);
+  background-color: var(--note-bg);
+  border-left: 4px solid var(--warn-line);
+  border-radius: 0 8px 8px 0;
+}
+
+.tool-warning svg {
+  grid-row: span 3;
+  width: 26px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.tool-warning-title {
+  margin: 0;
+  font-weight: 700;
+}
+
+.tool-warning ul {
+  margin: 4px 0 0;
+  padding-left: 18px;
+}
+
+.tool-warning-note {
+  margin: 6px 0 0;
+  font-size: 0.9rem;
+}
+
+/* Outlined button */
+.quiet-button {
+  min-height: 44px;
+  padding: 8px 18px;
+  color: var(--home-text);
+  font-size: 1rem;
+  font-weight: 600;
+  background-color: transparent;
+  border: 1px solid var(--field-border);
+  border-radius: var(--home-pill);
+  cursor: pointer;
+}
+
+.quiet-button:hover {
+  background-color: var(--box-bg);
+}
+
+/* ===== Compare ===== */
+.compare-form .pick {
+  align-self: end;
+}
+
+/* Big totals, cheapest first */
+.compare-totals {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  gap: 32px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.compare-city {
+  color: var(--home-text);
+  font-size: 1.35rem;
+  font-weight: 700;
+  text-underline-offset: 5px;
+}
+
+.compare-total {
+  margin: 4px 0;
+  font-size: clamp(3rem, 6.5vw, 5.5rem);
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.035em;
+  font-variant-numeric: tabular-nums;
+}
+
+.compare-totals .soft {
+  margin: 0;
+}
+
+/* One group for each cost, two groups next to each other */
+.compare-bars {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 48px 72px;
+  margin-top: 64px;
+}
+
+.compare-group h3 {
+  margin: 0 0 12px;
+  font-size: 1.25rem;
+}
+
+.compare-group ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.compare-group li {
+  display: grid;
+  grid-template-columns: 9.5rem 1fr 8rem;
+  gap: 12px;
+  align-items: center;
+  min-height: 40px;
+}
+
+.compare-group li:hover {
+  background-color: var(--box-bg);
+}
+
+.compare-name,
+.compare-cost {
+  overflow-wrap: anywhere;
+}
+
+.compare-cost {
+  font-variant-numeric: tabular-nums;
+}
+
+.is-lowest .compare-name,
+.is-lowest .compare-cost {
+  font-weight: 700;
+}
+
+/* compare.js sets --size from 0 to 1 */
+.compare-bar {
+  width: calc(var(--size) * 100%);
+  min-width: 3px;
+  height: 14px;
+  background-color: var(--tool-bar);
+  border-radius: 0 4px 4px 0;
+  transition: width 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* ===== Surprise me ===== */
+/* Navy board with big flaps */
+.surprise-board {
+  position: relative;
+  margin-bottom: 48px;
+  padding: 28px clamp(16px, 3vw, 44px) 24px;
+  overflow: hidden;
+  color: var(--home-on-photo);
+  background-color: var(--home-navy);
+  border-radius: 8px;
+}
+
+.surprise-label {
+  margin: 0 0 14px;
+  color: var(--home-on-navy-muted);
+  font-size: 1.1rem;
+  font-weight: 600;
+}
+
+.surprise-flaps {
+  display: flex;
+  gap: clamp(2px, 0.5vw, 8px);
+  font-size: clamp(1.05rem, 4.6vw, 4.25rem);
+}
+
+.tool-flap {
+  flex: 1;
+  min-width: 0;
+  height: 1.6em;
+  font-weight: 700;
+  line-height: 1.6em;
+  text-align: center;
+  background-image: linear-gradient(var(--flap-top) 50%, var(--flap-bg) 50%);      /* the fold across the middle */
+  border-radius: 4px;
+}
+
+.tool-flap.is-turning {
+  transform: scaleY(0.82);
+}
+
+/* Dashed route under the flaps */
+.surprise-route {
+  display: block;
+  width: 100%;
+  height: 40px;
+  margin-top: 16px;
+}
+
+.surprise-route path {
+  fill: none;
+  stroke: var(--home-on-navy-muted);
+  stroke-width: 3;
+  stroke-dasharray: 10 8;
+  vector-effect: non-scaling-stroke;
+}
+
+.surprise-plane {
+  position: absolute;
+  bottom: 28px;
+  left: clamp(16px, 3vw, 44px);
+  width: 32px;
+  fill: var(--home-on-photo);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .surprise-route.is-flying + .surprise-plane {
+    animation: cross 2.6s cubic-bezier(0.45, 0.05, 0.4, 1) both;
+  }
+}
+
+@keyframes cross {
+  from { left: -40px; }
+  to { left: calc(100% - 32px - clamp(16px, 3vw, 44px)); }
+}
+
+.surprise-go {
+  justify-self: start;
+  min-height: 54px;
+  border-radius: var(--home-pill);
+  padding: 12px 30px;
+  font-size: 1.1rem;
+}
+
+.surprise-answer {
+  margin-top: 64px;
+  transition: opacity 0.3s ease;
+}
+
+/* The old answer fades while the flaps turn */
+.surprise-answer.is-waiting {
+  opacity: 0.25;
+}
+
+.surprise-answer.has-photo {
+  display: grid;
+  grid-template-columns: 7fr 5fr;
+  gap: 48px;
+  align-items: center;
+}
+
+.surprise-answer img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.surprise-answer h2 {
+  margin: 0;
+}
+
+.surprise-cost {
+  margin: 4px 0 12px;
+  font-size: clamp(3.5rem, 8vw, 6.5rem);
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.035em;
+}
+
+.surprise-answer .lead,
+.surprise-answer .soft {
+  max-width: 48ch;
+  margin: 0 0 12px;
+}
+
+/* ===== When to go ===== */
+.when-form {
+  grid-template-columns: minmax(0, 420px) auto;
+  justify-content: start;
+}
+
+/* Twelve months side by side */
+.when-months {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 4px;
+  margin-top: 48px;
+}
+
+.when-month {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  align-items: stretch;
+  min-width: 0;
+  padding: 14px 2px 12px;
+  color: var(--home-text);
+  font-size: 1rem;
+  background-color: transparent;
+  border: 2px solid transparent;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.when-month:hover {
+  background-color: var(--box-bg);
+}
+
+.when-month[aria-pressed="true"] {
+  background-color: var(--box-bg);
+  border-color: var(--home-link);
+}
+
+.when-name {
+  font-size: 1.1rem;
+  font-weight: 700;
+}
+
+/* The temperature scale: when.js sets --low and --high from 0 (bottom) to 1 (top) */
+.when-track {
+  position: relative;
+  height: 300px;
+  margin: 18px 0;
+}
+
+.when-range {
+  position: absolute;
+  bottom: calc(var(--low) * 100%);
+  left: calc(50% - 9px);
+  width: 18px;
+  height: calc((var(--high) - var(--low)) * 100%);
+  min-height: 6px;
+  background-color: var(--tool-bar);
+  border-radius: 4px;
+  transition: bottom 0.5s cubic-bezier(0.22, 1, 0.36, 1), height 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.when-high,
+.when-low {
+  position: absolute;
+  right: 0;
+  left: 0;
+  font-size: 0.95rem;
+  font-variant-numeric: tabular-nums;
+  transition: bottom 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.when-high {
+  bottom: calc(var(--high) * 100% + 2px);
+  font-weight: 700;
+}
+
+.when-low {
+  bottom: calc(var(--low) * 100% - 1.6em);
+  color: var(--home-muted);
+}
+
+.when-crowd {
+  min-height: 1.5em;
+  color: var(--home-muted);
+  font-size: 0.95rem;
+}
+
+.is-busy .when-crowd {
+  color: var(--home-text);
+  font-weight: 700;
+}
+
+.when-detail {
+  margin-top: 40px;
+}
+
+.when-detail .lead,
+.when-detail .soft {
+  max-width: 62ch;
+  margin: 0 0 8px;
+}
+
+/* Places that are nice in the chosen month */
+.when-ranking {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--home-line);
+}
+
+.when-ranking li {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr 14rem 8rem;
+  gap: 16px;
+  align-items: baseline;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--home-line);
+}
+
+.when-place {
+  padding: 0;
+  color: var(--home-text);
+  font-size: clamp(1.35rem, 2.4vw, 2rem);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+  text-align: left;
+  background-color: transparent;
+  border: 0;
+  cursor: pointer;
+}
+
+/* The whole row can be clicked */
+.when-place::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+
+.when-ranking li:hover .when-place {
+  color: var(--home-link);
+}
+
+.when-price {
+  font-weight: 700;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ===== Savings goal ===== */
+.savings-answer {
+  margin-top: 72px;
+}
+
+.savings-answer p {
+  margin: 0;
+}
+
+.savings-big {
+  font-size: clamp(5rem, 15vw, 12rem);
+  font-weight: 800;
+  line-height: 0.9;
+  letter-spacing: -0.045em;
+  font-variant-numeric: tabular-nums;
+}
+
+.savings-answer .savings-per {
+  margin: 20px 0 8px;
+  font-size: clamp(1.35rem, 2.4vw, 2rem);
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+/* The route: solid where it is already saved, dashed where it is not. savings.js sets --saved from 0 to 1. */
+.savings-route {
+  position: relative;
+  height: 48px;
+  margin: 48px 0 4px;
+  background-image: repeating-linear-gradient(90deg, var(--home-dash) 0 10px, transparent 10px 18px);
+  background-repeat: no-repeat;
+  background-position: 0 50%;
+  background-size: 100% 4px;
+}
+
+.savings-flown {
+  position: absolute;
+  top: 22px;
+  left: 0;
+  width: calc(var(--saved) * 100%);
+  height: 4px;
+  background-color: var(--tool-bar);
+  transition: width 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.savings-plane {
+  position: absolute;
+  top: 2px;
+  left: calc(var(--saved) * (100% - 44px));
+  width: 44px;
+  fill: var(--plane);
+  stroke: var(--home-bg);
+  stroke-width: 1;
+  transition: left 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.savings-have {
+  margin: 0;
+  font-weight: 600;
+}
+
+.savings-what-if {
+  margin-top: 72px;
+}
+
+.savings-ready {
+  margin: 8px 0 24px;
+  font-size: 1.25rem;
+  font-weight: 600;
+}
+
+.savings-ready.is-late {
+  color: var(--warning-text);
+}
+
+/* Four stops on the way */
+.savings-steps {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 24px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.savings-steps li {
+  padding-top: 14px;
+  border-top: 4px solid var(--home-line);
+}
+
+.savings-steps li.is-done {
+  border-top-color: var(--tool-bar);
+}
+
+.savings-steps strong {
+  display: block;
+  font-size: 1.75rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+/* ===== Packing list ===== */
+.packing-choices {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.packing-choices legend {
+  margin-bottom: 6px;
+  padding: 0;
+  color: var(--box-text);
+  font-weight: bold;
+}
+
+.packing-choices label {
+  position: relative;
+  cursor: pointer;
+}
+
+/* The real checkbox covers the whole label, so it can still be reached by keyboard */
+.packing-choices input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.packing-choices span {
+  display: block;
+  padding: 9px 18px;
+  font-weight: 600;
+  border: 1px solid var(--field-border);
+  border-radius: var(--home-pill);
+}
+
+.packing-choices input:hover + span {
+  background-color: var(--box-bg);
+}
+
+.packing-choices input:checked + span {
+  color: var(--button-text);
+  background-color: var(--accent);
+  border-color: var(--accent);
+}
+
+.packing-choices input:focus-visible + span {
+  outline: 3px solid var(--home-link);
+  outline-offset: 2px;
+}
+
+.packing-weather {
+  max-width: 44ch;
+  font-size: clamp(1.35rem, 2.4vw, 2rem);
+}
+
+/* ===== Zipper ===== */
+/* Fabric tape with metal teeth. packing.js sets --closed from 0 (open) to 1 (closed). */
+:root {
+  --zip-tape: #c9d3e1;          /* fabric */
+  --zip-tape-edge: #b3bfd0;     /* the woven edge of the fabric */
+  --zip-tooth: #8a97aa;         /* teeth */
+  --zip-tooth-light: #dfe5ee;   /* shine on the teeth */
+  --zip-metal: #5f6d82;         /* slider */
+  --zip-metal-light: #a8b4c6;   /* shine on the slider */
+  --warn-line: #b7791f;         /* line beside weather warnings */
+}
+
+html[data-theme="dark"] {
+  --zip-tape: #22324a;
+  --zip-tape-edge: #2c3f5c;
+  --zip-tooth: #9aa8bd;
+  --zip-tooth-light: #d6deea;
+  --zip-metal: #b8c4d6;
+  --zip-metal-light: #eef2f8;
+  --warn-line: #e0a84a;
+}
+
+.zipper {
+  --x: calc(var(--closed) * (100% - 48px) + 24px);      /* where the slider is */
+  position: relative;
+  height: 96px;
+  overflow: hidden;
+}
+
+/* The joined part: two strips of fabric with the teeth locked together in the middle */
+.zip-closed {
+  position: absolute;
+  top: 26px;
+  left: 0;
+  width: var(--x);
+  height: 34px;
+  background-image:
+    repeating-linear-gradient(90deg, var(--zip-tooth-light) 0 2px, var(--zip-tooth) 2px 7px, transparent 7px 14px),
+    repeating-linear-gradient(90deg, transparent 0 7px, var(--zip-tooth-light) 7px 9px, var(--zip-tooth) 9px 14px),
+    linear-gradient(var(--zip-tape-edge) 0 2px, var(--zip-tape) 2px calc(100% - 2px), var(--zip-tape-edge) calc(100% - 2px));
+  background-repeat: repeat-x, repeat-x, no-repeat;
+  background-position: 0 9px, 0 15px, 0 0;
+  background-size: 14px 10px, 14px 10px, 100% 100%;
+}
+
+/* The two open sides, each tipped away from the other, with their teeth on the inside edge. */
+/* packing.js sets --tilt so the open ends are always the same distance apart, however long they are. */
+.zip-side {
+  position: absolute;
+  left: var(--x);
+  right: 0;
+  height: 17px;
+  background-repeat: repeat-x, no-repeat;
+}
+
+.zip-side-top {
+  top: 26px;
+  transform-origin: 0 100%;
+  transform: rotate(calc(-1 * var(--tilt, 2deg)));
+  background-image:
+    repeating-linear-gradient(90deg, var(--zip-tooth-light) 0 2px, var(--zip-tooth) 2px 7px, transparent 7px 14px),
+    linear-gradient(var(--zip-tape-edge) 0 2px, var(--zip-tape) 2px);
+  background-position: 0 100%, 0 0;
+  background-size: 14px 7px, 100% calc(100% - 7px);
+}
+
+.zip-side-bottom {
+  top: 43px;
+  transform-origin: 0 0;
+  transform: rotate(var(--tilt, 2deg));
+  background-image:
+    repeating-linear-gradient(90deg, transparent 0 7px, var(--zip-tooth-light) 7px 9px, var(--zip-tooth) 9px 14px),
+    linear-gradient(var(--zip-tape) calc(100% - 2px), var(--zip-tape-edge) calc(100% - 2px));
+  background-position: 0 0, 0 100%;
+  background-size: 14px 7px, 100% calc(100% - 7px);
+}
+
+/* The slider: a metal wedge, wider on the open side */
+.zip-slider {
+  position: absolute;
+  top: 21px;
+  left: calc(var(--x) - 24px);
+  width: 48px;
+  height: 44px;
+  background-image: linear-gradient(var(--zip-metal-light), var(--zip-metal) 45%, var(--zip-metal) 60%, var(--zip-metal-light));
+  border-radius: 6px 14px 14px 6px;
+  clip-path: polygon(0 18%, 100% 0, 100% 100%, 0 82%);
+}
+
+/* The pull tab hangs below the slider. It is drawn by the zipper itself, because the slider is clipped. */
+.zipper::after {
+  content: "";
+  position: absolute;
+  top: 52px;
+  left: calc(var(--x) - 12px);
+  width: 24px;
+  height: 40px;
+  background-image: radial-gradient(ellipse 5px 8px at 50% 68%, var(--home-bg) 92%, var(--accent) 100%);
+  border: 3px solid var(--home-text);
+  border-radius: 7px 7px 12px 12px;
+}
+
+/* The ring that joins the tab to the slider */
+.zipper::before {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  top: 44px;
+  left: calc(var(--x) - 5px);
+  width: 10px;
+  height: 14px;
+  border: 3px solid var(--home-text);
+  border-radius: 6px;
+}
+
+.zip-closed,
+.zip-side,
+.zip-slider,
+.zipper::before,
+.zipper::after {
+  transition: left 0.45s cubic-bezier(0.22, 1, 0.36, 1), width 0.45s cubic-bezier(0.22, 1, 0.36, 1), transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.packing-count {
+  margin: 12px 0 40px;
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+
+/* Groups fill columns like a newspaper */
+.packing-groups {
+  columns: 3 280px;
+  column-gap: 56px;
+}
+
+.packing-group {
+  margin: 0 0 40px;
+  break-inside: avoid;
+}
+
+.packing-group h3 {
+  margin: 0 0 6px;
+  font-size: 1.35rem;
+}
+
+.packing-group ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.packing-group li {
+  display: flex;
+  align-items: center;
+  border-bottom: 1px solid var(--home-line);
+}
+
+.packing-group label {
+  display: flex;
+  flex: 1;
+  gap: 12px;
+  align-items: center;
+  min-width: 0;
+  min-height: 46px;
+  cursor: pointer;
+}
+
+.packing-group input {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  margin: 0;
+  accent-color: var(--home-link);
+}
+
+.packing-group input:focus-visible {
+  outline: 3px solid var(--home-link);
+  outline-offset: 2px;
+}
+
+.packing-name {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* A line is drawn through things that are packed */
+.packing-group input:checked + .packing-name {
+  color: var(--home-muted);
+  text-decoration: line-through;
+}
+
+.packing-many {
+  margin-left: auto;
+  color: var(--home-muted);
+  white-space: nowrap;
+}
+
+.packing-remove {
+  min-height: 40px;
+  padding: 4px 8px;
+  color: var(--home-link);
+  font-size: 0.95rem;
+  text-decoration: underline;
+  background-color: transparent;
+  border: 0;
+  cursor: pointer;
+}
+
+.packing-add {
+  margin-top: 16px;
+  display: flex;
+  gap: 12px;
+  align-items: end;
+  max-width: 480px;
+}
+
+.packing-add .calc-field {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+}
+
+.packing-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 24px 0 0;
+}
+
+/* ===== Trip tracker ===== */
+/* The numbers on the left, the form on the right */
+.tracker {
+  display: grid;
+  grid-template-columns: 7fr 5fr;
+  gap: 72px;
+  align-items: start;
+}
+
+.tracker-label {
+  margin: 0;
+  color: var(--home-muted);
+  font-size: 1.25rem;
+  font-weight: 600;
+}
+
+.tracker-left {
+  margin: 0 0 8px;
+  font-size: clamp(4rem, 10vw, 8rem);
+  font-weight: 800;
+  line-height: 0.95;
+  letter-spacing: -0.04em;
+  overflow-wrap: anywhere;
+}
+
+.tracker-left.is-over {
+  color: var(--warning-text);
+}
+
+/* One bar for each cost */
+.tracker-bars {
+  margin: 40px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tracker-bars li {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 4px 16px;
+  padding: 10px 0;
+}
+
+.tracker-bars strong {
+  font-weight: 700;
+}
+
+.tracker-bars span {
+  font-variant-numeric: tabular-nums;
+}
+
+.tracker-bars .is-over {
+  color: var(--warning-text);
+  font-weight: 700;
+}
+
+/* The browser draws the bar, so no styles are needed in the page itself */
+.site-body progress {
+  grid-column: 1 / -1;
+  display: block;
+  width: 100%;
+  height: 14px;
+  background-color: var(--home-line);
+  border: 0;
+  border-radius: 4px;
+  overflow: hidden;
+  appearance: none;
+}
+
+.site-body progress::-webkit-progress-bar {
+  background-color: var(--home-line);
+}
+
+.site-body progress::-webkit-progress-value {
+  background-color: var(--tool-bar);
+  border-radius: 0 4px 4px 0;
+}
+
+.site-body progress::-moz-progress-bar {
+  background-color: var(--tool-bar);
+}
+
+.tracker-form {
+  padding: 32px;
+  background-color: var(--card-bg);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+.tracker-form h2 {
+  font-size: 1.75rem;
+}
+
+/* Amount and currency share a line */
+.tracker-money {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+/* Everything spent so far */
+.tracker-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--home-line);
+}
+
+.tracker-list li {
+  display: grid;
+  grid-template-columns: 9rem minmax(0, 1fr) auto auto;
+  gap: 8px 24px;
+  align-items: center;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--home-line);
+}
+
+.tracker-list p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.tracker-amount {
+  font-weight: 700;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ===== Tablets and phones ===== */
+@media (max-width: 1000px) {
+  .compare-bars,
+  .tracker,
+  .surprise-answer.has-photo {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 40px;
+  }
+}
+
+/* When to go: the months become rows, with the temperature going across */
+@media (max-width: 800px) {
+  .when-months {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .when-month {
+    display: grid;
+    grid-template-columns: 3rem minmax(0, 1fr) 3.2rem;
+    align-items: center;
+    min-height: 48px;
+    padding: 4px 8px;
+  }
+
+  .when-name {
+    text-align: left;
+  }
+
+  .when-track {
+    height: 24px;
+    margin: 0 40px;
+  }
+
+  .when-range {
+    bottom: 4px;
+    left: calc(var(--low) * 100%);
+    width: calc((var(--high) - var(--low)) * 100%);
+    min-width: 6px;
+    height: 16px;
+    transition: none;
+  }
+
+  .when-high,
+  .when-low {
+    bottom: 0;
+    line-height: 24px;
+    white-space: nowrap;
+    transition: none;
+  }
+
+  .when-high {
+    right: auto;
+    left: calc(var(--high) * 100% + 6px);
+  }
+
+  .when-low {
+    right: calc((1 - var(--low)) * 100% + 6px);
+    left: auto;
+  }
+
+  .when-crowd {
+    text-align: right;
+  }
+}
+
+@media (max-width: 600px) {
+  .tool-form .pick {
+    justify-self: stretch;
+  }
+
+  .tool-headline {
+    margin-top: 48px;
+  }
+
+  .when-form {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .compare-group li {
+    grid-template-columns: 1fr auto;
+    gap: 2px 12px;
+    padding: 6px 0;
+  }
+
+  .compare-bar {
+    order: 1;
+    grid-column: 1 / -1;
+    justify-self: start;
+  }
+
+  .when-ranking li {
+    grid-template-columns: 1fr auto;
+    gap: 2px 12px;
+  }
+
+  .when-ranking .soft {
+    order: 1;
+    grid-column: 1 / -1;
+  }
+
+  .savings-steps {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .tracker-form {
+    padding: 24px 16px;
+  }
+
+  /* Date and note on the left, amount and Delete on the right */
+  .tracker-list li {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .tracker-list li > :nth-child(1) {
+    grid-area: 1 / 1;
+  }
+
+  .tracker-list li > :nth-child(2) {
+    grid-area: 2 / 1;
+  }
+
+  .tracker-list li > :nth-child(3) {
+    grid-area: 1 / 2;
+  }
+
+  .tracker-list li > :nth-child(4) {
+    grid-area: 2 / 2;
+    justify-self: end;
+  }
+}
+
+/* Nothing slides for people who ask for less motion */
+@media (prefers-reduced-motion: reduce) {
+  .compare-bar,
+  .surprise-answer,
+  .when-range,
+  .when-high,
+  .when-low,
+  .savings-flown,
+  .savings-plane,
+  .zip-closed,
+  .zip-side,
+  .zip-slider,
+  .zipper::before,
+  .zipper::after {
+    transition: none;
+  }
+}
+
+/* ===== Printing the packing list ===== */
+@media print {
+  .page-head,
+  .home-footer,
+  .skip-link,
+  .plane-canvas,
+  .packing-form,
+  .packing-add,
+  .packing-tools,
+  .packing-remove,
+  .zipper,
+  .tool-note {
+    display: none !important;
+  }
+
+  body.site-body,
+  .page-main {
+    padding: 0;
+    color: #000;      /* ink on paper, so this is not a page color */
+    background-color: transparent;
+  }
+}

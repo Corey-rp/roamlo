@@ -1,0 +1,129 @@
+/* The RoamLo mountain scene: sky, stars, the big name and the mountain in front of it */
+/* Used by Home and by the login, register and message pages. The colors are in site.css. */
+
+/* The scene picture is 1672 by 1301. These sizes make it cover the screen and say where the mountain top is, */
+/* so the name always sits right behind it. home.js and auth.js set the --mouse and --scrolled numbers. */
+.home-hero,
+.auth-scene {
+  --hero-height: max(100vh, 640px);
+  --scene-width: max(100vw, calc(var(--hero-height) * 1.2852));
+  --scene-height: calc(var(--scene-width) / 1.2852);
+  --scene-left: calc((100vw - var(--scene-width)) * 0.6);
+  --scene-top: calc((var(--hero-height) - var(--scene-height)) * 0.35);
+  --word-line: calc(var(--scene-top) + var(--scene-height) * 0.415);      /* where the letters stand */
+  --word-size: min(24.6vw, calc((var(--word-line) - 92px) / 0.72));
+  --mouse-x: 0;
+  --mouse-y: 0;
+  --scrolled: 0;
+}
+
+@supports (height: 100svh) {
+  .home-hero,
+  .auth-scene {
+    --hero-height: max(100svh, 640px);
+  }
+}
+
+/* Every layer lines up with the same scene */
+.scene {
+  position: absolute;
+  top: var(--scene-top);
+  left: var(--scene-left);
+  width: var(--scene-width);
+  height: var(--scene-height);
+  max-width: none;
+}
+
+/* Sky: moves the least, because it is far away */
+.scene-sky {
+  transform: translate(calc(var(--mouse-x) * -8px), calc(var(--mouse-y) * -5px)) scale(1.03);
+  transition: filter 0.9s ease;
+}
+
+html[data-theme="dark"] .scene-sky {
+  filter: brightness(0.34) saturate(0.75);
+}
+
+/* Navy shade over the sky, strongest by the bright clouds on the left */
+.scene-shade {
+  position: absolute;
+  inset: 0;
+  background-image:
+    radial-gradient(ellipse 60% 70% at 0% 42%, var(--home-shade-sun), var(--home-shade-clear)),
+    linear-gradient(var(--home-shade-top), var(--home-shade-sky) 45%);
+}
+
+/* Stars: only at night */
+.scene-stars {
+  position: absolute;
+  inset: 0 0 45%;
+  opacity: 0;
+  background-image:
+    radial-gradient(circle, var(--home-on-photo) 1px, transparent 1.6px),
+    radial-gradient(circle, var(--home-on-photo) 0.8px, transparent 1.4px),
+    radial-gradient(circle, var(--home-on-photo) 1.2px, transparent 1.9px);
+  background-position: 20px 30px, 130px 90px, 260px 10px;
+  background-size: 211px 173px, 307px 229px, 419px 283px;
+  transition: opacity 0.9s ease;
+}
+
+html[data-theme="dark"] .scene-stars {
+  opacity: 0.75;
+}
+
+/* The name: stands behind the mountain, and sinks behind it as the page scrolls */
+.scene-word {
+  position: absolute;
+  top: calc(var(--word-line) - var(--word-size) * 0.86);
+  left: 50%;
+  margin: 0;
+  font-size: var(--word-size);
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.035em;
+  white-space: nowrap;
+  transform: translate(calc(-50% + var(--mouse-x) * 10px), calc(var(--mouse-y) * 6px + var(--scrolled) * 46vh));
+}
+
+/* Rises like a sunrise when the page opens */
+@keyframes word-rise {
+  from { translate: 0 0.75em; }
+}
+
+.scene-word {
+  animation: word-rise 1.3s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+}
+
+/* Mountain, beach and water: the picture starts 460 pixels down the scene */
+.scene-land {
+  top: calc(var(--scene-top) + var(--scene-height) * 0.35357);
+  height: calc(var(--scene-height) * 0.64643);
+  transform-origin: 60% 100%;
+  transform: translate(calc(var(--mouse-x) * 14px), calc(var(--mouse-y) * 4px + var(--scrolled) * 5vh)) scale(1.02);
+  transition: filter 0.9s ease;
+}
+
+html[data-theme="dark"] .scene-land {
+  filter: brightness(0.5) saturate(0.8);
+}
+
+/* Phones: the name stands a little higher */
+@media (max-width: 700px) {
+  .home-hero,
+  .auth-scene {
+    --word-line: calc(var(--scene-top) + var(--scene-height) * 0.39);
+  }
+}
+
+/* Nothing moves for people who ask for less motion */
+@media (prefers-reduced-motion: reduce) {
+  .scene-word {
+    animation: none;
+  }
+
+  .scene-sky,
+  .scene-land,
+  .scene-stars {
+    transition: none;
+  }
+}

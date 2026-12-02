@@ -21,6 +21,15 @@ document.addEventListener("budgetchange", function (event) {
   latestTrip = event.detail;
 });
 
+// "JPY" to "JPY, Japanese Yen". The browser knows the names.
+function currencyLabel(code) {
+  try {
+    return code + ", " + new Intl.DisplayNames("en", { type: "currency" }).of(code);
+  } catch (err) {
+    return code;
+  }
+}
+
 document.addEventListener("DOMContentLoaded", function () {
   var form = document.querySelector(".convert-form");
   var amountInput = document.querySelector("#convert-amount");
@@ -30,6 +39,24 @@ document.addEventListener("DOMContentLoaded", function () {
   var detail = document.querySelector(".convert-detail");
   var note = document.querySelector(".convert-note");
   var todayLine = document.querySelector(".calc-today");
+
+  // Dollars first, then every currency our places use, A to Z
+  var codes = Array.from(new Set(Object.keys(destinations).map(function (key) {
+    return destinations[key].currency;
+  }))).filter(function (code) {
+    return code !== "USD";
+  }).sort();
+  ["USD"].concat(codes).forEach(function (code) {
+    fromSelect.appendChild(new Option(currencyLabel(code), code, code === "USD", code === "USD"));
+    toSelect.appendChild(new Option(currencyLabel(code), code, code === "JPY", code === "JPY"));
+  });
+
+  // Shown right away, so the page does not jump when the rates arrive
+  var box = document.querySelector(".convert");
+  box.hidden = false;
+  box.classList.add("is-loading");
+  result.textContent = "Getting today's rates";
+
   var rates = null;        // for example { USD: 1, JPY: 159.64 }
 
   // Shows the converted amount
@@ -48,13 +75,19 @@ document.addEventListener("DOMContentLoaded", function () {
     var from = fromSelect.value;
     var to = toSelect.value;
     var one = rates[to] / rates[from];
+    if (!Number.isFinite(one)) {
+      // For example when the page is newer than a server that is still running
+      result.textContent = "That rate is not available right now.";
+      detail.textContent = "";
+      return;
+    }
     result.textContent = formatAmount(amount * one) + " " + to;
     detail.textContent = "1 " + from + " = " + one.toLocaleString("en-US", { maximumSignificantDigits: 5 }) + " " + to;
   }
 
   // Shows the calculator's total at today's rate
   function updateToday() {
-    todayLine.hidden = !latestTrip || !rates || !rates.live;
+    todayLine.hidden = !latestTrip || !rates || !rates.live || !rates[latestTrip.currency] || latestTrip.currency === "USD";
     if (!todayLine.hidden) {
       todayLine.textContent = "At today's exchange rate: about $" + Math.round(latestTrip.tripLocal / rates[latestTrip.currency]).toLocaleString("en-US");
     }
@@ -83,10 +116,11 @@ document.addEventListener("DOMContentLoaded", function () {
 
       updateConversion();
       updateToday();
-      document.querySelector(".convert").hidden = false;
+      box.classList.remove("is-loading");
     })
     .catch(function () {
-      // No rates at all, so the converter stays hidden and the calculator still works
+      // No rates at all, so the converter goes away and the calculator still works
+      box.hidden = true;
     });
 
   form.addEventListener("input", updateConversion);

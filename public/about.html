@@ -17,6 +17,7 @@
   <link rel="stylesheet" href="style.css">    <!-- Shared colors and forms -->
   <link rel="stylesheet" href="site.css">     <!-- Top bar, page header and footer -->
   <script src="script.js"></script>           <!-- Loads the light / dark mode script -->
+  <script src="/cursor.js"></script>           <!-- The little plane that follows the mouse -->
   <script src="account.js"></script>          <!-- Shows the username and Log out button -->
 </head>
 
@@ -27,16 +28,12 @@
 
   <!-- Photo strip with the top bar and page title -->
   <header class="page-head">
-    <img class="page-head-photo" src="/images/coast.jpg" alt="">      <!-- Decoration only, so screen readers skip it -->
+    <img class="page-head-photo" src="/images/coast.jpg" srcset="/images/coast-small.jpg 1000w, /images/coast.jpg 1672w" sizes="100vw" alt="">      <!-- Decoration only, so screen readers skip it -->
     <div class="page-head-shade"></div>
 
-    <!-- Top bar: page links, account area and theme toggle -->
+    <!-- Top bar: name, account area, theme toggle and page links -->
     <nav class="home-top" aria-label="Main">
-      <div class="home-links">
-        <a class="home-name" href="/index.html">RoamLo</a>
-        <a href="/budget.html">Trip budgets</a>
-        <a href="/about.html" aria-current="page">About</a>
-      </div>
+      <a class="home-name" href="/index.html">RoamLo</a>
 
       <a class="login-link" href="/login.html">Log in</a>      <!-- Link to the login page, hidden after logging in -->
 
@@ -52,6 +49,18 @@
       </div>
 
       <button type="button" class="theme-toggle">Dark mode</button>      <!-- Button that switches between light and dark mode -->
+
+      <!-- Page links. On phones this row slides sideways. -->
+      <div class="home-links">
+        <a href="/budget.html">Trip budgets</a>
+        <a href="/compare.html">Compare</a>
+        <a href="/surprise.html">Surprise me</a>
+        <a href="/when.html">When to go</a>
+        <a href="/savings.html">Savings goal</a>
+        <a href="/packing.html">Packing list</a>
+        <a href="/tracker">Trip tracker</a>
+        <a href="/about.html" aria-current="page">About</a>
+      </div>
     </nav>
 
     <!-- Page title -->
@@ -67,7 +76,7 @@
     <!-- What RoamLo is: picture on one side, words on the other -->
     <section class="split">
       <img
-        src="images/workspace.png"
+        src="images/workspace.webp" width="1664" height="624"
         alt="Laptop with code next to a notebook showing the RoamLo development roadmap"
       >
       <div>
@@ -94,8 +103,9 @@
         <h2>Planned Features</h2>
         <p>
           RoamLo began as a simple travel budgeting website and is growing into
-          a more interactive planning tool. Planned features include destination
-          weather and more destinations. The long-term goal is to help travelers
+          a more interactive planning tool. It now covers 54 places, with tools to
+          compare trips, pick a month, save up, pack, and track spending. Planned
+          features include more pictures and detailed pages for each place. The long-term goal is to help travelers
           quickly answer one important question: "How much should I
           realistically budget for this trip?"
         </p>
@@ -107,6 +117,7 @@
         <li>Focus: Travel budgeting and currency planning</li>
         <li>Development: HTML, CSS, JavaScript, Node.js, and MySQL</li>
         <li>Exchange rates: Frankfurter</li>
+        <li>Weather averages: Open-Meteo</li>
       </ul>
     </section>
 

@@ -23,12 +23,16 @@ If MySQL is not running, the pages still load but register and login show an err
 ## Files
 
 - `server.js` handles `/register`, `/login`, `/logout` and `/me` (who is logged in).
-- Logins last 2 hours and are kept in memory, so restarting the server logs everyone out.
+- Logins last until the browser is closed or the person logs out (a login nobody uses for 24 hours is forgotten). They are kept in memory, so restarting the server logs everyone out.
 - `passwordRules.js` holds the rules for new passwords.
 - `budgetRoutes.js` handles saved budgets. Every query checks the owner from the session.
 - `security.js` holds the page headers, form protection and login limits.
+- `trackerRoutes.js` handles the trip tracker, and `accountPages.js` holds what the private pages share.
 - `setup.js` does the one-time MySQL setup.
 - `public/budgetMath.js` holds the sample costs and math, and `public/budget.js` runs the calculator.
+- `public/compare`, `surprise`, `when`, `savings` and `packing` (`.html` and `.js`) are the planning tools. `public/tools.js` and `tools.css` are shared by them.
+- `public/climate.js` holds monthly weather made from [Open-Meteo](https://open-meteo.com) data (CC BY 4.0).
+- `public/scene.css` is the mountain scene shared by Home and the account pages. `auth.css` and `auth.js` are for the login, register and message pages.
 - `setup.sql` creates the database tables.
 - `rates.js` gets live exchange rates from [Frankfurter](https://frankfurter.dev), with [ExchangeRate-API](https://www.exchangerate-api.com) as a backup. `public/converter.js` shows them.
 - `public/site.css` is the shared look, and `public/home.css` and `public/home.js` are for the landing page.

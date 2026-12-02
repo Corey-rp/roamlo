@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <!-- Sets the character encoding and makes the page responsive -->
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+  <!-- Page title shown in the browser tab -->
+  <title>RoamLo | Savings goal</title>
+
+  <!-- Loads the Outfit font from Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700;800&display=swap">
+
+  <link rel="icon" href="/favicon.svg">       <!-- Browser tab icon -->
+  <link rel="stylesheet" href="style.css">    <!-- Shared colors and forms -->
+  <link rel="stylesheet" href="site.css">     <!-- Top bar, page header and footer -->
+  <link rel="stylesheet" href="tools.css">    <!-- Layout for the planning tools -->
+  <script src="script.js"></script>                     <!-- Loads the light / dark mode script -->
+  <script src="cursor.js"></script>                     <!-- The little plane that follows the mouse -->
+  <script src="account.js"></script>                    <!-- Shows the username and Log out button -->
+  <script src="budgetMath.js"></script>                 <!-- Sample costs and budget math -->
+  <script src="tools.js"></script>                      <!-- Small helpers, fills the place lists -->
+  <script src="savings.js"></script>                    <!-- Runs this page -->
+</head>
+
+<body class="site-body">
+
+  <!-- Lets keyboard users jump past the top bar -->
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <!-- Photo strip with the top bar and page title -->
+  <header class="page-head">
+    <img class="page-head-photo" src="/images/tokyo.jpg" srcset="/images/tokyo-small.jpg 900w, /images/tokyo.jpg 1536w" sizes="100vw" alt="">      <!-- Decoration only, so screen readers skip it -->
+    <div class="page-head-shade"></div>
+
+    <!-- Top bar: name, account area, theme toggle and page links -->
+    <nav class="home-top" aria-label="Main">
+      <a class="home-name" href="/index.html">RoamLo</a>
+
+      <a class="login-link" href="/login.html">Log in</a>      <!-- Link to the login page, hidden after logging in -->
+
+      <!-- Shown by account.js only when someone is logged in -->
+      <div class="account-box" hidden>
+        <p class="account-name"></p>      <!-- account.js fills in the username -->
+        <p class="account-link"><a href="/budgets">My budgets</a></p>
+        <!-- Logging out uses POST so a link on another website cannot log people out -->
+        <form action="/logout" method="POST">
+          <input type="hidden" name="csrf">      <!-- account.js fills in the secret form token -->
+          <button type="submit" class="logout-button">Log out</button>
+        </form>
+      </div>
+
+      <button type="button" class="theme-toggle">Dark mode</button>      <!-- Button that switches between light and dark mode -->
+
+      <!-- Page links. On phones this row slides sideways. -->
+      <div class="home-links">
+        <a href="/budget.html">Trip budgets</a>
+        <a href="/compare.html">Compare</a>
+        <a href="/surprise.html">Surprise me</a>
+        <a href="/when.html">When to go</a>
+        <a href="/savings.html" aria-current="page">Savings goal</a>
+        <a href="/packing.html">Packing list</a>
+        <a href="/tracker">Trip tracker</a>
+        <a href="/about.html">About</a>
+      </div>
+    </nav>
+
+    <!-- Page title -->
+    <div class="page-title">
+      <h1>Savings goal</h1>
+      <p>What to put away each week before you leave</p>
+    </div>
+  </header>
+
+  <!-- Main content for the Savings goal page -->
+  <main class="page-main" id="main">
+
+    <!-- Shown only when JavaScript is turned off -->
+    <noscript><p>This tool needs JavaScript.</p></noscript>
+
+    <!-- Hidden until the script is ready, so nobody sees controls that do nothing -->
+    <div class="tool" hidden>
+
+      <form class="tool-form savings-form">
+        <div class="calc-field">
+          <label for="savings-place">Destination</label>
+          <select id="savings-place" name="destination" autocomplete="off" data-places="lisbon"></select>
+        </div>
+        <div class="calc-field">
+          <label for="savings-days">Trip length in days</label>
+          <input type="number" id="savings-days" name="days" min="1" max="60" step="1" value="7" inputmode="numeric" autocomplete="off">
+        </div>
+        <div class="calc-field">
+          <label for="savings-date">Leaving on</label>
+          <input type="date" id="savings-date" name="date" autocomplete="off">
+        </div>
+        <div class="calc-field">
+          <label for="savings-extra">Flights and extras ($)</label>
+          <input type="number" id="savings-extra" name="extra" min="0" max="100000" step="1" value="600" inputmode="numeric" autocomplete="off">
+        </div>
+        <div class="calc-field">
+          <label for="savings-saved">Already saved ($)</label>
+          <input type="number" id="savings-saved" name="saved" min="0" max="1000000" step="1" value="150" inputmode="numeric" autocomplete="off">
+        </div>
+        <!-- Spending style: only one can be picked -->
+        <fieldset class="pick">
+          <legend class="sr-only">Spending style</legend>
+          <label><input type="radio" name="style" value="saver" autocomplete="off"><span>Saver</span></label>
+          <label><input type="radio" name="style" value="standard" autocomplete="off" checked><span>Standard</span></label>
+          <label><input type="radio" name="style" value="splurge" autocomplete="off"><span>Splurge</span></label>
+        </fieldset>
+      </form>
+
+      <p class="tool-problem savings-problem" role="alert"></p>      <!-- Shown when a box is wrong -->
+
+      <div class="savings-results">
+        <div class="savings-answer" aria-live="polite" aria-atomic="true">
+          <p class="savings-big"></p>
+          <p class="savings-per"></p>
+          <p class="soft savings-sum"></p>
+        </div>
+
+        <!-- Route from home to the trip: the plane sits at what is already saved -->
+        <div class="savings-route" aria-hidden="true">
+          <span class="savings-flown"></span>
+          <svg class="savings-plane" viewBox="0 0 24 24"><path transform="rotate(90 12 12)" d="M21 16v-2l-8-5V3.500C13 2.700 12.300 2 11.500 2S10 2.700 10 3.500V9l-8 5v2l8-2.500V19l-2 1.500V22l3.500-1 3.500 1v-1.500L13 19v-5.500l8 2.500z"/></svg>
+        </div>
+        <p class="savings-have"></p>
+
+        <!-- What if: another weekly amount -->
+        <section class="savings-what-if" aria-labelledby="savings-what-if-heading">
+          <h2 id="savings-what-if-heading">What if I save more or less?</h2>
+          <div class="tool-slider">
+            <label for="savings-slider">Each week</label>
+            <output class="savings-weekly" for="savings-slider"></output>
+            <input type="range" id="savings-slider" min="1" max="100" step="1" value="50" autocomplete="off">
+          </div>
+          <p class="savings-ready" role="status"></p>
+          <ol class="savings-steps"></ol>
+        </section>
+        <p class="tool-note">Trip costs are sample estimates with fixed exchange rates. Nothing you type here leaves your browser.</p>
+      </div>
+    </div>
+
+  </main>
+
+  <!-- Footer section with project information and the picture note -->
+  <footer class="home-footer">
+    <p>RoamLo, a semester-long class project by Corey Richards.</p>
+    <p>Place pictures are AI-made scenes, not real locations.</p>
+  </footer>
+
+</body>
+</html>

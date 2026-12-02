@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <!-- Sets the character encoding and makes the page responsive -->
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+  <!-- Page title shown in the browser tab -->
+  <title>RoamLo | Packing list</title>
+
+  <!-- Loads the Outfit font from Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700;800&display=swap">
+
+  <link rel="icon" href="/favicon.svg">       <!-- Browser tab icon -->
+  <link rel="stylesheet" href="style.css">    <!-- Shared colors and forms -->
+  <link rel="stylesheet" href="site.css">     <!-- Top bar, page header and footer -->
+  <link rel="stylesheet" href="tools.css">    <!-- Layout for the planning tools -->
+  <script src="script.js"></script>                     <!-- Loads the light / dark mode script -->
+  <script src="cursor.js"></script>                     <!-- The little plane that follows the mouse -->
+  <script src="account.js"></script>                    <!-- Shows the username and Log out button -->
+  <script src="budgetMath.js"></script>                 <!-- Sample costs and budget math -->
+  <script src="tools.js"></script>                      <!-- Small helpers, fills the place lists -->
+  <script src="climate.js"></script>                    <!-- Weather and busy months -->
+  <script src="packing.js"></script>                    <!-- Runs this page -->
+</head>
+
+<body class="site-body">
+
+  <!-- Lets keyboard users jump past the top bar -->
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <!-- Photo strip with the top bar and page title -->
+  <header class="page-head">
+    <img class="page-head-photo" src="/images/seoul.jpg" srcset="/images/seoul-small.jpg 900w, /images/seoul.jpg 1536w" sizes="100vw" alt="">      <!-- Decoration only, so screen readers skip it -->
+    <div class="page-head-shade"></div>
+
+    <!-- Top bar: name, account area, theme toggle and page links -->
+    <nav class="home-top" aria-label="Main">
+      <a class="home-name" href="/index.html">RoamLo</a>
+
+      <a class="login-link" href="/login.html">Log in</a>      <!-- Link to the login page, hidden after logging in -->
+
+      <!-- Shown by account.js only when someone is logged in -->
+      <div class="account-box" hidden>
+        <p class="account-name"></p>      <!-- account.js fills in the username -->
+        <p class="account-link"><a href="/budgets">My budgets</a></p>
+        <!-- Logging out uses POST so a link on another website cannot log people out -->
+        <form action="/logout" method="POST">
+          <input type="hidden" name="csrf">      <!-- account.js fills in the secret form token -->
+          <button type="submit" class="logout-button">Log out</button>
+        </form>
+      </div>
+
+      <button type="button" class="theme-toggle">Dark mode</button>      <!-- Button that switches between light and dark mode -->
+
+      <!-- Page links. On phones this row slides sideways. -->
+      <div class="home-links">
+        <a href="/budget.html">Trip budgets</a>
+        <a href="/compare.html">Compare</a>
+        <a href="/surprise.html">Surprise me</a>
+        <a href="/when.html">When to go</a>
+        <a href="/savings.html">Savings goal</a>
+        <a href="/packing.html" aria-current="page">Packing list</a>
+        <a href="/tracker">Trip tracker</a>
+        <a href="/about.html">About</a>
+      </div>
+    </nav>
+
+    <!-- Page title -->
+    <div class="page-title">
+      <h1>Packing list</h1>
+      <p>Built from the weather where you are going</p>
+    </div>
+  </header>
+
+  <!-- Main content for the Packing list page -->
+  <main class="page-main" id="main">
+
+    <!-- Shown only when JavaScript is turned off -->
+    <noscript><p>This tool needs JavaScript.</p></noscript>
+
+    <!-- Hidden until the script is ready, so nobody sees controls that do nothing -->
+    <div class="tool" hidden>
+
+      <form class="tool-form packing-form">
+        <div class="calc-field">
+          <label for="packing-place">Destination</label>
+          <select id="packing-place" name="destination" autocomplete="off" data-places="lisbon"></select>
+        </div>
+        <div class="calc-field">
+          <label for="packing-month">Month</label>
+          <select id="packing-month" name="month" autocomplete="off"></select>
+        </div>
+        <div class="calc-field">
+          <label for="packing-days">Trip length in days</label>
+          <input type="number" id="packing-days" name="days" min="1" max="60" step="1" value="7" inputmode="numeric" autocomplete="off">
+        </div>
+        <!-- Extras: any number can be picked -->
+        <fieldset class="packing-choices">
+          <legend>Plans</legend>
+          <label><input type="checkbox" name="laundry" autocomplete="off"><span>Laundry there</span></label>
+          <label><input type="checkbox" name="beach" autocomplete="off"><span>Beach</span></label>
+          <label><input type="checkbox" name="hike" autocomplete="off"><span>Hiking</span></label>
+          <label><input type="checkbox" name="dinner" autocomplete="off"><span>Nice dinners</span></label>
+        </fieldset>
+      </form>
+
+      <p class="tool-problem packing-problem" role="alert"></p>      <!-- Shown when the days are wrong -->
+      <p class="tool-headline packing-weather" role="status"></p>
+
+      <!-- A zipper that closes as things are ticked: joined teeth on the left, the two open sides on the right -->
+      <div class="zipper" aria-hidden="true">
+        <span class="zip-closed"></span>
+        <span class="zip-side zip-side-top"></span>
+        <span class="zip-side zip-side-bottom"></span>
+        <span class="zip-slider"></span>
+      </div>
+      <p class="packing-count" role="status"></p>
+
+      <h2 class="sr-only">Things to pack</h2>
+      <div class="packing-groups"></div>
+
+      <!-- Add something of your own -->
+      <form class="packing-add">
+        <div class="calc-field">
+          <label for="packing-thing">Add something</label>
+          <input type="text" id="packing-thing" name="thing" maxlength="40" autocomplete="off">
+        </div>
+        <button type="submit" class="primary-button">Add</button>
+      </form>
+      <p class="packing-tools">
+        <button type="button" class="quiet-button packing-print">Print the list</button>
+        <button type="button" class="quiet-button packing-clear">Untick everything</button>
+      </p>
+      <p class="tool-note">Weather: 2021 to 2025 averages made from <a href="https://open-meteo.com/">Open-Meteo.com</a> data (CC BY 4.0). Your ticks stay in this browser.</p>
+    </div>
+
+  </main>
+
+  <!-- Footer section with project information and the picture note -->
+  <footer class="home-footer">
+    <p>RoamLo, a semester-long class project by Corey Richards.</p>
+    <p>Place pictures are AI-made scenes, not real locations.</p>
+  </footer>
+
+</body>
+</html>

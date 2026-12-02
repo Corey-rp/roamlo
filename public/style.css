@@ -26,6 +26,8 @@
   --button-text: #0b1f3a;      /* navy text on the accent buttons */
   --accent-hover: #7bbaff;     /* accent buttons when hovered */
   --delete-border: #ff9a7a;    /* delete button on the navy panel */
+  --plane: #2a86f0;            /* plane that follows the mouse */
+  --plane-edge: #f7f9fc;       /* outline around that plane */
 }
 
 /* Dark mode colors */
@@ -48,6 +50,8 @@ html[data-theme="dark"] {
   --row-alt-bg: #1a2638;
   --field-border: #64799a;
   --calc-line: #24395a;
+  --plane: #8cc4ff;
+  --plane-edge: #08162b;
 }
 
 /* Base page styling */
@@ -175,6 +179,12 @@ table.budget-table tr.featured-trip td {
   font-weight: bold;
 }
 
+/* Place names in the table open the calculator, so they look like links */
+table.budget-table a {
+  color: inherit;
+  text-underline-offset: 3px;
+}
+
 /* ===== Trip budget calculator ===== */
 /* Two columns: the choices on the left, the estimate on the right */
 .calc {
@@ -224,7 +234,9 @@ table.budget-table tr.featured-trip td {
 /* Destination list and days box */
 .calc-field select,
 .calc-field input[type="text"],
-.calc-field input[type="number"] {
+.calc-field input[type="number"],
+.stay-details input,
+.stay-details select {
   width: 100%;
   min-height: 46px;
   padding: 10px 12px;
@@ -559,4 +571,128 @@ table.budget-table tr.featured-trip td {
 .calc-today {
   margin: 4px 0 0;
   color: var(--tagline);
+}
+
+/* ===== Text only for screen readers ===== */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* ===== Plane that follows the mouse (cursor.js) ===== */
+/* Covers the window but never blocks a click */
+.plane-canvas {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+/* Turns the plane off and on, at the bottom of each page */
+.plane-toggle {
+  min-height: 38px;
+  margin-top: 18px;
+  padding: 6px 16px;
+  font: inherit;
+  font-size: 0.9rem;
+  color: inherit;
+  background-color: transparent;
+  border: 1px solid currentColor;
+  border-radius: 22px;
+  cursor: pointer;
+}
+
+.plane-toggle:hover {
+  text-decoration: underline;
+}
+
+/* Buttons lean toward the mouse, then spring back */
+.home-button,
+.primary-button,
+.auth-button {
+  transition: background-color 0.15s ease, translate 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* ===== Moving between pages ===== */
+/* Browsers that support it slide from one page to the next instead of flashing white. Others just load the page. */
+@view-transition {
+  navigation: auto;
+}
+
+/* The top bar stays still, the header photo blends into the next one, and the title slides in */
+.home-top {
+  view-transition-name: top-bar;
+}
+
+.page-head {
+  view-transition-name: page-head;
+}
+
+.page-title h1 {
+  view-transition-name: page-title;
+}
+
+::view-transition-group(root),
+::view-transition-group(page-head) {
+  animation-duration: 0.4s;
+  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+::view-transition-old(page-title) {
+  animation: title-out 0.2s ease-in both;
+}
+
+::view-transition-new(page-title) {
+  animation: title-in 0.45s 0.05s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes title-out {
+  to { opacity: 0; transform: translateX(-24px); }
+}
+
+@keyframes title-in {
+  from { opacity: 0; transform: translateX(32px); }
+}
+
+/* The theme circle (below) is one picture, so nothing moves on its own while it opens */
+html.is-changing-theme .home-top,
+html.is-changing-theme .page-head,
+html.is-changing-theme .page-title h1 {
+  view-transition-name: none;
+}
+
+/* ===== Day and night ===== */
+/* script.js opens the new theme as a growing circle from the button */
+html.is-changing-theme::view-transition-old(root),
+html.is-changing-theme::view-transition-new(root) {
+  mix-blend-mode: normal;
+  animation: none;
+}
+
+html.is-changing-theme::view-transition-new(root) {
+  animation: theme-circle 0.7s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+@keyframes theme-circle {
+  from { clip-path: circle(0 at var(--theme-x) var(--theme-y)); }
+  to { clip-path: circle(150vmax at var(--theme-x) var(--theme-y)); }
+}
+
+/* ===== Less motion ===== */
+@media (prefers-reduced-motion: reduce) {
+  @view-transition {
+    navigation: none;
+  }
+
+  .home-button,
+  .primary-button,
+  .auth-button {
+    transition: none;
+  }
 }

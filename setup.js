@@ -10,10 +10,11 @@ const mysql = require("mysql2/promise");
 
 const envFile = path.join(__dirname, ".env");   // private settings, never uploaded (see .gitignore)
 
-// The website's MySQL user may only do these things, and only in these two tables
+// The website's MySQL user may only do these things, and only in these three tables
 const grants = [
   "GRANT SELECT, INSERT ON roamlo.users TO",
-  "GRANT SELECT, INSERT, UPDATE, DELETE ON roamlo.budgets TO"
+  "GRANT SELECT, INSERT, UPDATE, DELETE ON roamlo.budgets TO",
+  "GRANT SELECT, INSERT, DELETE ON roamlo.expenses TO"
 ];
 
 // Asks for the root password without showing it or saving it in the terminal history
@@ -56,6 +57,14 @@ async function setup() {
   try {
     // 1. Create the database and tables
     await conn.query(fs.readFileSync(path.join(__dirname, "setup.sql"), "utf8"));
+
+    // Databases made before saved lodging existed get the new column (CREATE TABLE IF NOT EXISTS skips old tables)
+    const [columns] = await conn.query(
+      "SELECT COUNT(*) AS found FROM information_schema.columns WHERE table_schema = 'roamlo' AND table_name = 'budgets' AND column_name = 'stay'"
+    );
+    if (columns[0].found === 0) {
+      await conn.query("ALTER TABLE roamlo.budgets ADD COLUMN stay VARCHAR(200) NULL AFTER style");
+    }
 
     // 2. Reuse the saved password, or make a random one nobody has to remember
     const dbPass = keepOrCreate(process.env.DBPASS, 24);

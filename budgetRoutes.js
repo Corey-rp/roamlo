@@ -5,7 +5,7 @@
 const express = require("express");
 const crypt = require("crypto");
 const math = require("./public/budgetMath");
-const { hasValidToken } = require("./security");
+const { accountPages, isUuid, cleanText, savedStay, needsSetup } = require("./accountPages");
 
 const maxBudgets = 50;      // per person
 const maxNameLength = 60;   // matches VARCHAR(60) in setup.sql
@@ -14,159 +14,60 @@ const maxNameLength = 60;   // matches VARCHAR(60) in setup.sql
 module.exports = function budgetRoutes({ conn, escapeHtml, renderPage, sendServerError }) {
   const router = express.Router();
 
-  // ===== Checks that run before every budget route =====
-  router.use((req, res, next) => {
-    res.set("Cache-Control", "no-store");   // private pages are never kept by the browser
+  const pages = accountPages({ escapeHtml, renderPage });
+  const tokenField = pages.tokenField;
+  const sendNotFound = res => pages.sendNotFound(res, "Budget", "/budgets", "My budgets");
+  const sendError = (res, err, link) => needsSetup(err) ? pages.sendNeedsSetup(res) : sendServerError(res, err, link);
 
-    // Must be logged in
-    if (!req.session.userId) {
-      return res.status(401).send(renderPage(
-        "Please log in first.",
-        "Saved budgets are private to your account.",
-        "/login.html",
-        "Log in"
-      ));
-    }
+  // Must be logged in, and anything that changes data needs the secret form token
+  router.use(pages.checkVisitor("Saved budgets", "/budgets", "My budgets"));
 
-    // Anything that changes data needs the secret token from this person's own pages
-    if (req.method !== "GET" && req.method !== "HEAD" && !hasValidToken(req)) {
-      return res.status(403).send(renderPage(
-        "That form has expired.",
-        "Nothing was changed. Go back, refresh the page and try again.",
-        "/budgets",
-        "My budgets"
-      ));
-    }
-    next();
-  });
+  // Anything that is not a UUID is refused before it reaches the database
+  router.param("id", (req, res, next, id) => isUuid(id) ? next() : sendNotFound(res));
 
-  // Budget IDs are random UUIDs. Anything else is refused before it reaches the database.
-  router.param("id", (req, res, next, id) => {
-    if (!/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(id)) {
-      return sendNotFound(res);
-    }
-    next();
-  });
-
-  // Same answer for "does not exist" and "belongs to someone else", so nobody can tell which it is
-  function sendNotFound(res) {
-    res.status(404).send(renderPage(
-      "Budget not found.",
-      "It may have been deleted, or it is not on this account.",
-      "/budgets",
-      "My budgets"
-    ));
-  }
-
-  // Reads a budget from a form. Only these four fields are used; a cost or user_id is ignored.
-  // Returns null when something is not allowed.
+  // Reads a budget from a form. Only these fields are used; a cost or user_id is ignored.
+  // Returns null when something is not allowed. The lodging is checked by the same rules as the page.
   function readBudget(body) {
     const destination = String(body.destination || "");
     const style = String(body.style || "");
     const daysText = String(body.days || "");
     const days = /^\d{1,2}$/.test(daysText) ? Number(daysText) : NaN;
 
-    // Remove control characters and ones that reverse text direction, then tidy the ends
-    const name = String(body.name || "").replace(/[\p{Cc}\u202A-\u202E\u2066-\u2069]/gu, "").trim();
+    const name = cleanText(body.name);
 
     if (!math.isValidChoice(destination, style, days) || [...name].length > maxNameLength) {
       return null;
     }
+    const stayForm = {};
+    for (const part of ["Kind", "Amount", "Per", "Currency", "Nights", "People"]) {
+      const value = body["stay" + part];
+      if (value !== undefined && typeof value !== "string") {
+        return null;      // a list or object, for example stayKind sent twice
+      }
+      stayForm[part.toLowerCase()] = value || "";
+    }
+    const stayResult = math.readStay(stayForm, destination);
+    if (stayResult.problem) {
+      return null;
+    }
+    const stay = stayResult.stay ? JSON.stringify(stayResult.stay) : null;
     // A name with nothing visible in it gets a simple one, so its link can always be clicked
     const hasVisibleText = /[\p{L}\p{N}\p{P}\p{S}]/u.test(name);
-    return { name: hasVisibleText ? name : math.destinations[destination].name, destination, days, style };
+    return { name: hasVisibleText ? name : math.destinations[destination].name, destination, days, style, stay };
   }
 
   function sendInvalid(res, link) {
     res.status(400).send(renderPage(
       "That budget could not be saved.",
-      "Pick a destination and style from the lists, 1 to 60 days, and a name up to 60 characters.",
+      "Pick a destination and style from the lists, 1 to 60 days, and a name up to 60 characters. For your own lodging, use a price above zero, 1 to 60 nights and 1 to 20 people.",
       link,
       "Try again"
     ));
   }
 
   // ===== Page building =====
-  // Full page with the same header and navigation as the rest of the site
   function sitePage(req, title, tagline, content) {
-    return `<!DOCTYPE html>
-<html lang="en">
-<head>
-  <!-- Sets the character encoding and makes the page responsive -->
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
-  <!-- Page title shown in the browser tab -->
-  <title>RoamLo | ${escapeHtml(title)}</title>
-
-  <!-- Loads the Outfit font from Google Fonts -->
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700;800&display=swap">
-
-  <link rel="icon" href="/favicon.svg">        <!-- Browser tab icon -->
-  <link rel="stylesheet" href="/style.css">    <!-- Shared colors and forms -->
-  <link rel="stylesheet" href="/site.css">     <!-- Top bar, page header and footer -->
-  <script src="/script.js"></script>           <!-- Loads the light / dark mode script -->
-</head>
-
-<body class="site-body">
-
-  <!-- Lets keyboard users jump past the top bar -->
-  <a class="skip-link" href="#main">Skip to content</a>
-
-  <!-- Photo strip with the top bar and page title -->
-  <header class="page-head">
-    <img class="page-head-photo" src="/images/seoul.jpg" alt="">      <!-- Decoration only, so screen readers skip it -->
-    <div class="page-head-shade"></div>
-
-    <!-- Top bar: page links, account area and theme toggle -->
-    <nav class="home-top" aria-label="Main">
-      <div class="home-links">
-        <a class="home-name" href="/index.html">RoamLo</a>
-        <a href="/budget.html">Trip budgets</a>
-        <a href="/about.html">About</a>
-      </div>
-
-      <!-- Account area -->
-      <div class="account-box">
-        <p class="account-name">Logged in as ${escapeHtml(req.session.username)}</p>
-        <p class="account-link"><a href="/budgets" aria-current="page">My budgets</a></p>
-        <form action="/logout" method="POST">
-          ${tokenField(req)}
-          <button type="submit" class="logout-button">Log out</button>
-        </form>
-      </div>
-
-      <button type="button" class="theme-toggle">Dark mode</button>      <!-- Button that switches between light and dark mode -->
-    </nav>
-
-    <!-- Page title -->
-    <div class="page-title">
-      <h1>${escapeHtml(title)}</h1>
-      <p>${escapeHtml(tagline)}</p>
-    </div>
-  </header>
-
-  <main class="page-main" id="main">
-
-    ${content}
-
-  </main>
-
-  <!-- Footer section with project information and the picture note -->
-  <footer class="home-footer">
-    <p>RoamLo, a semester-long class project by Corey Richards.</p>
-    <p>Place pictures are AI-made scenes, not real locations.</p>
-  </footer>
-
-</body>
-</html>`;
-  }
-
-  // Hidden field with the secret form token
-  function tokenField(req) {
-    return `<input type="hidden" name="csrf" value="${escapeHtml(req.session.csrfToken)}">`;
+    return pages.sitePage(req, { title, tagline, content, current: "/budgets", photo: "seoul" });
   }
 
   // Turns a saved row into text like "7 days in Tokyo, Japan (Standard style)" and its total
@@ -176,11 +77,12 @@ module.exports = function budgetRoutes({ conn, escapeHtml, renderPage, sendServe
       return { summary: "This destination is no longer available.", total: "", daily: "" };
     }
     const place = math.destinations[row.destination];
-    const cost = math.calculateBudget(row.destination, row.style, row.days);
+    const stay = savedStay(row.stay, row.destination);
+    const cost = math.calculateBudget(row.destination, row.style, row.days, stay || undefined);
     return {
-      summary: `${row.days} ${row.days === 1 ? "day" : "days"} in ${place.name} (${math.styles[row.style].name} style)`,
+      summary: `${row.days} ${row.days === 1 ? "day" : "days"} in ${place.name} (${math.styles[row.style].name} style${stay ? ", " + math.stayKinds[stay.kind].label : ""})`,
       total: math.formatMoney("$", cost.tripUsd),
-      daily: `About ${math.formatMoney("$", cost.dailyUsd)} or ${math.formatMoney(place.symbol, cost.dailyLocal)} per day`
+      daily: `${stay ? "On average about" : "About"} ${math.formatMoney("$", cost.dailyUsd)}${place.currency === "USD" ? "" : " or " + math.formatMoney(place.symbol, cost.dailyLocal)} per day`
     };
   }
 
@@ -191,14 +93,52 @@ module.exports = function budgetRoutes({ conn, escapeHtml, renderPage, sendServe
     ).join("");
   }
 
+  // The same for places, grouped by region and sorted A to Z
+  function placeList(selected) {
+    const keys = Object.keys(math.destinations).sort((a, b) => math.destinations[a].name.localeCompare(math.destinations[b].name));
+    const regions = [...new Set(keys.map(key => math.destinations[key].region))].sort();
+    return regions.map(region => {
+      const choices = Object.fromEntries(keys.filter(key => math.destinations[key].region === region).map(key => [key, math.destinations[key]]));
+      return `<optgroup label="${region}">${optionList(choices, selected)}</optgroup>`;
+    }).join("");
+  }
+
+  // The "where are you staying" boxes, filled in with what was saved. They work without JavaScript.
+  function stayFields(row) {
+    const stay = savedStay(row.stay, row.destination) || {};
+    const place = math.destinations[row.destination];
+    const pick = (value, chosen) => value === chosen ? " selected" : "";
+    const kinds = [["estimate", "Use RoamLo's estimate"], ...Object.keys(math.stayKinds).map(key =>
+      [key, math.stayKinds[key].name + (key === "friends" ? " (free)" : "")])];
+    const currencies = [...new Set(["USD", place ? place.currency : "USD"])];
+    return `<fieldset class="calc-field calc-stay">
+          <legend>Where are you staying?</legend>
+          <select id="stay-kind" name="stayKind" autocomplete="off" aria-label="Where are you staying?">${kinds.map(([key, text]) =>
+            `<option value="${key}"${pick(key, stay.kind || "estimate")}>${escapeHtml(text)}</option>`).join("")}</select>
+          <div class="stay-details">
+            <div class="stay-price">
+              <div><label for="stay-amount">Price</label><input type="text" id="stay-amount" name="stayAmount" inputmode="decimal" maxlength="13" value="${stay.amount || ""}" autocomplete="off"></div>
+              <div><label for="stay-per">For</label><select id="stay-per" name="stayPer" autocomplete="off"><option value="night"${pick("night", stay.per)}>Each night</option><option value="stay"${pick("stay", stay.per)}>The whole stay</option></select></div>
+              <div><label for="stay-currency">Currency</label><select id="stay-currency" name="stayCurrency" autocomplete="off">${currencies.map(code =>
+                `<option${pick(code, stay.currency)}>${code}</option>`).join("")}</select></div>
+            </div>
+            <div class="stay-count">
+              <div><label for="stay-nights">How many nights?</label><input type="number" id="stay-nights" name="stayNights" min="1" max="${math.maxDays}" step="1" value="${stay.nights || row.days}" inputmode="numeric" autocomplete="off"></div>
+              <div><label for="stay-people">People sharing it</label><input type="number" id="stay-people" name="stayPeople" min="1" max="${math.maxPeople}" step="1" value="${stay.people || 1}" inputmode="numeric" autocomplete="off"></div>
+            </div>
+          </div>
+          <p class="stay-note">The price is only used for a hotel, rental or hostel. If you change the destination, check the currency.</p>
+        </fieldset>`;
+  }
+
   // ===== List =====
   router.get("/", (req, res) => {
     conn.query(
-      "SELECT id, name, destination, days, style FROM budgets WHERE user_id = ? ORDER BY created_at DESC, id",
+      "SELECT id, name, destination, days, style, stay FROM budgets WHERE user_id = ? ORDER BY created_at DESC, id",
       [req.session.userId],
       (err, rows) => {
         if (err) {
-          return sendServerError(res, err, "/index.html");
+          return sendError(res, err, "/index.html");
         }
 
         // One line per budget, or a hint when there are none
@@ -214,12 +154,39 @@ module.exports = function budgetRoutes({ conn, escapeHtml, renderPage, sendServe
         }).join("");
         const list = rows.length > 0
           ? `<ul class="saved-list">${items}</ul>`
-          : `<p class="saved-empty">No saved budgets yet. Plan a trip, then save it here.</p>`;
+          : `<p class="saved-empty">No saved budgets yet. Add one below, or plan a trip and save it.</p>`;
 
         res.send(sitePage(req, "My Budgets", "Trips you have saved", `
-    <!-- Saved budgets, newest first -->
+    <!-- Saved budgets, newest first. Each one opens a page where it can be changed or deleted. -->
     ${list}
-    <p><a class="primary-button" href="/budget.html">Plan a trip</a></p>`));
+
+    <!-- Add a new budget here (the same route as the Save button on Trip budgets) -->
+    <section class="page-section" aria-labelledby="new-heading">
+      <h2 id="new-heading">New budget</h2>
+      <form class="calc-form new-budget" action="/budgets" method="POST">
+        ${tokenField(req)}
+        <input type="hidden" name="from" value="list">
+        <div class="calc-field">
+          <label for="name">Budget name (optional)</label>
+          <input type="text" id="name" name="name" maxlength="${maxNameLength}" autocomplete="off">
+        </div>
+        <div class="calc-field">
+          <label for="destination">Destination</label>
+          <select id="destination" name="destination" autocomplete="off">${placeList("tokyo")}</select>
+        </div>
+        <div class="calc-field">
+          <label for="days">Trip length in days</label>
+          <input type="number" id="days" name="days" min="${math.minDays}" max="${math.maxDays}" step="1" value="7" inputmode="numeric" autocomplete="off" required>
+        </div>
+        <div class="calc-field">
+          <label for="style">Spending style</label>
+          <select id="style" name="style" autocomplete="off">${optionList(math.styles, "standard")}</select>
+        </div>
+        ${stayFields({ destination: "tokyo", days: 7, stay: null })}
+        <button type="submit" class="primary-button">Add budget</button>
+      </form>
+      <p class="soft">Want to see the costs first? <a href="/budget.html">Plan a trip</a> and save it from there.</p>
+    </section>`));
       }
     );
   });
@@ -228,7 +195,7 @@ module.exports = function budgetRoutes({ conn, escapeHtml, renderPage, sendServe
   router.post("/", (req, res) => {
     const budget = readBudget(req.body);
     if (!budget) {
-      return sendInvalid(res, "/budget.html");
+      return sendInvalid(res, req.body.from === "list" ? "/budgets" : "/budget.html");
     }
 
     saveBudget(req, res, budget, 3);
@@ -238,17 +205,17 @@ module.exports = function budgetRoutes({ conn, escapeHtml, renderPage, sendServe
   function saveBudget(req, res, budget, triesLeft) {
     // The WHERE part saves nothing once this person has the most allowed
     conn.query(
-      "INSERT INTO budgets (id, user_id, name, destination, days, style) " +
-      "SELECT ?, ?, ?, ?, ?, ? FROM DUAL " +
+      "INSERT INTO budgets (id, user_id, name, destination, days, style, stay) " +
+      "SELECT ?, ?, ?, ?, ?, ?, ? FROM DUAL " +
       "WHERE (SELECT COUNT(*) FROM budgets AS mine WHERE mine.user_id = ?) < ?",
-      [crypt.randomUUID(), req.session.userId, budget.name, budget.destination, budget.days, budget.style,
+      [crypt.randomUUID(), req.session.userId, budget.name, budget.destination, budget.days, budget.style, budget.stay,
         req.session.userId, maxBudgets],
       (err, result) => {
         if (err && err.code === "ER_LOCK_DEADLOCK" && triesLeft > 1) {
           return saveBudget(req, res, budget, triesLeft - 1);
         }
         if (err) {
-          return sendServerError(res, err, "/budget.html");
+          return sendError(res, err, "/budgets");
         }
         if (result.affectedRows === 0) {
           return res.status(409).send(renderPage(
@@ -266,11 +233,11 @@ module.exports = function budgetRoutes({ conn, escapeHtml, renderPage, sendServe
   // ===== Open one budget =====
   router.get("/:id", (req, res) => {
     conn.query(
-      "SELECT id, name, destination, days, style FROM budgets WHERE id = ? AND user_id = ?",
+      "SELECT id, name, destination, days, style, stay FROM budgets WHERE id = ? AND user_id = ?",
       [req.params.id, req.session.userId],
       (err, rows) => {
         if (err) {
-          return sendServerError(res, err, "/budgets");
+          return sendError(res, err, "/budgets");
         }
         if (rows.length === 0) {
           return sendNotFound(res);
@@ -291,7 +258,7 @@ module.exports = function budgetRoutes({ conn, escapeHtml, renderPage, sendServe
         </div>
         <div class="calc-field">
           <label for="destination">Destination</label>
-          <select id="destination" name="destination" autocomplete="off">${optionList(math.destinations, row.destination)}</select>
+          <select id="destination" name="destination" autocomplete="off">${placeList(row.destination)}</select>
         </div>
         <div class="calc-field">
           <label for="days">Trip length in days</label>
@@ -301,6 +268,7 @@ module.exports = function budgetRoutes({ conn, escapeHtml, renderPage, sendServe
           <label for="style">Spending style</label>
           <select id="style" name="style" autocomplete="off">${optionList(math.styles, row.style)}</select>
         </div>
+        ${stayFields(row)}
         <button type="submit" class="primary-button">Save changes</button>
       </form>
 
@@ -312,10 +280,12 @@ module.exports = function budgetRoutes({ conn, escapeHtml, renderPage, sendServe
         <p class="calc-daily">${escapeHtml(info.daily)}</p>
         <p class="calc-note">Sample estimate with fixed exchange rates. Flights are not included.</p>
 
+        <p><a class="primary-button" href="/tracker/${row.id}">Track spending</a></p>
+
         <!-- Opens to ask again before deleting -->
         <details class="delete-box">
           <summary>Delete this budget</summary>
-          <p>This cannot be undone.</p>
+          <p>This cannot be undone. Its tracked spending is deleted too.</p>
           <form action="/budgets/${row.id}/delete" method="POST">
             ${tokenField(req)}
             <button type="submit" class="delete-button">Delete for good</button>
@@ -335,11 +305,11 @@ module.exports = function budgetRoutes({ conn, escapeHtml, renderPage, sendServe
     }
 
     conn.query(
-      "UPDATE budgets SET name = ?, destination = ?, days = ?, style = ? WHERE id = ? AND user_id = ?",
-      [budget.name, budget.destination, budget.days, budget.style, req.params.id, req.session.userId],
+      "UPDATE budgets SET name = ?, destination = ?, days = ?, style = ?, stay = ? WHERE id = ? AND user_id = ?",
+      [budget.name, budget.destination, budget.days, budget.style, budget.stay, req.params.id, req.session.userId],
       (err, result) => {
         if (err) {
-          return sendServerError(res, err, "/budgets");
+          return sendError(res, err, "/budgets");
         }
         if (result.affectedRows === 0) {
           return sendNotFound(res);
@@ -356,7 +326,7 @@ module.exports = function budgetRoutes({ conn, escapeHtml, renderPage, sendServe
       [req.params.id, req.session.userId],
       (err, result) => {
         if (err) {
-          return sendServerError(res, err, "/budgets");
+          return sendError(res, err, "/budgets");
         }
         if (result.affectedRows === 0) {
           return sendNotFound(res);

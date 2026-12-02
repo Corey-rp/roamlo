@@ -17,8 +17,10 @@
   <link rel="stylesheet" href="style.css">    <!-- Shared colors and forms -->
   <link rel="stylesheet" href="site.css">     <!-- Top bar, page header and footer -->
   <script src="script.js"></script>           <!-- Loads the light / dark mode script -->
+  <script src="/cursor.js"></script>           <!-- The little plane that follows the mouse -->
   <script src="account.js"></script>          <!-- Shows the username and Log out button -->
   <script src="budgetMath.js"></script>       <!-- Sample costs and budget math -->
+  <script src="tools.js"></script>            <!-- Small helpers, fills the destination list -->
   <script src="budget.js"></script>           <!-- Runs the trip budget calculator -->
   <script src="converter.js"></script>        <!-- Live currency converter -->
 </head>
@@ -30,16 +32,12 @@
 
   <!-- Photo strip with the top bar and page title -->
   <header class="page-head">
-    <img class="page-head-photo" src="/images/tokyo.jpg" alt="">      <!-- Decoration only, so screen readers skip it -->
+    <img class="page-head-photo" src="/images/tokyo.jpg" srcset="/images/tokyo-small.jpg 900w, /images/tokyo.jpg 1536w" sizes="100vw" alt="">      <!-- Decoration only, so screen readers skip it -->
     <div class="page-head-shade"></div>
 
-    <!-- Top bar: page links, account area and theme toggle -->
+    <!-- Top bar: name, account area, theme toggle and page links -->
     <nav class="home-top" aria-label="Main">
-      <div class="home-links">
-        <a class="home-name" href="/index.html">RoamLo</a>
-        <a href="/budget.html" aria-current="page">Trip budgets</a>
-        <a href="/about.html">About</a>
-      </div>
+      <a class="home-name" href="/index.html">RoamLo</a>
 
       <a class="login-link" href="/login.html">Log in</a>      <!-- Link to the login page, hidden after logging in -->
 
@@ -55,6 +53,18 @@
       </div>
 
       <button type="button" class="theme-toggle">Dark mode</button>      <!-- Button that switches between light and dark mode -->
+
+      <!-- Page links. On phones this row slides sideways. -->
+      <div class="home-links">
+        <a href="/budget.html" aria-current="page">Trip budgets</a>
+        <a href="/compare.html">Compare</a>
+        <a href="/surprise.html">Surprise me</a>
+        <a href="/when.html">When to go</a>
+        <a href="/savings.html">Savings goal</a>
+        <a href="/packing.html">Packing list</a>
+        <a href="/tracker">Trip tracker</a>
+        <a href="/about.html">About</a>
+      </div>
     </nav>
 
     <!-- Page title -->
@@ -79,15 +89,10 @@
       <!-- Left side: the traveler's choices -->
       <form class="calc-form">
 
-        <!-- Destination list (each value matches a name in budgetMath.js) -->
+        <!-- Destination list (tools.js fills it from budgetMath.js) -->
         <div class="calc-field">
           <label for="calc-destination">Destination</label>
-          <select id="calc-destination" name="destination" autocomplete="off">
-            <option value="tokyo">Tokyo, Japan</option>
-            <option value="seoul">Seoul, South Korea</option>
-            <option value="amsterdam">Amsterdam, Netherlands</option>
-            <option value="santodomingo">Santo Domingo, Dominican Republic</option>
-          </select>
+          <select id="calc-destination" name="destination" autocomplete="off" data-places="tokyo"></select>
         </div>
 
         <!-- Trip length -->
@@ -101,8 +106,53 @@
         <fieldset class="calc-field calc-styles">
           <legend>Spending style</legend>
           <label><input type="radio" name="style" value="saver" autocomplete="off"> <span><strong>Saver</strong> Hostels, street food, free sights</span></label>
-          <label><input type="radio" name="style" value="standard" autocomplete="off" checked> <span><strong>Standard</strong> Simple hotels, casual meals</span></label>
+          <label><input type="radio" name="style" value="standard" autocomplete="off" checked> <span><strong>Standard</strong> Mid-range hotels, sit-down meals</span></label>
           <label><input type="radio" name="style" value="splurge" autocomplete="off"> <span><strong>Splurge</strong> Nicer hotels, restaurants, tours</span></label>
+        </fieldset>
+
+        <!-- Their own lodging, used instead of our estimate (budgetMath.js checks it, and the server again) -->
+        <fieldset class="calc-field calc-stay">
+          <legend>Where are you staying?</legend>
+          <select id="stay-kind" name="stayKind" autocomplete="off" aria-label="Where are you staying?">
+            <option value="estimate" selected>Use RoamLo's estimate</option>
+            <option value="hotel">Hotel</option>
+            <option value="rental">Airbnb or rental</option>
+            <option value="hostel">Hostel</option>
+            <option value="friends">Friends or family (free)</option>
+          </select>
+
+          <!-- Shown by budget.js for a hotel, rental or hostel -->
+          <div class="stay-details" hidden>
+            <div class="stay-price">
+              <div>
+                <label for="stay-amount">Price</label>
+                <input type="text" id="stay-amount" name="stayAmount" inputmode="decimal" maxlength="13" autocomplete="off" aria-describedby="stay-error">
+              </div>
+              <div>
+                <label for="stay-per">For</label>
+                <select id="stay-per" name="stayPer" autocomplete="off">
+                  <option value="night">Each night</option>
+                  <option value="stay">The whole stay</option>
+                </select>
+              </div>
+              <div>
+                <label for="stay-currency">Currency</label>
+                <select id="stay-currency" name="stayCurrency" autocomplete="off"></select>      <!-- budget.js puts in dollars and the local money -->
+              </div>
+            </div>
+            <div class="stay-count">
+              <div>
+                <label for="stay-nights">How many nights?</label>
+                <input type="number" id="stay-nights" name="stayNights" min="1" max="60" step="1" inputmode="numeric" autocomplete="off" aria-describedby="stay-error">
+              </div>
+              <div>
+                <label for="stay-people">People sharing it</label>
+                <input type="number" id="stay-people" name="stayPeople" min="1" max="20" step="1" value="1" inputmode="numeric" autocomplete="off" aria-describedby="stay-error">
+              </div>
+            </div>
+          </div>
+          <p class="stay-note"></p>      <!-- budget.js says what is used for lodging -->
+          <p class="calc-error" id="stay-error" role="alert"></p>      <!-- budget.js explains a wrong value here -->
         </fieldset>
       </form>
 
@@ -118,7 +168,7 @@
             <p class="calc-daily"></p>
             <p class="calc-today" hidden></p>      <!-- converter.js shows the total at today's rate -->
           </div>
-          <p class="calc-empty" hidden>Enter a trip length to see your estimate.</p>      <!-- Shown when the days are not valid -->
+          <p class="calc-empty" hidden>Fix the box marked in red to see your estimate.</p>      <!-- Shown when something typed is not valid -->
         </div>
 
         <!-- Cost of each category for the whole trip -->
@@ -141,7 +191,7 @@
         </table>
 
         <!-- What the number leaves out -->
-        <p class="calc-note">Sample estimate with fixed exchange rates. Flights are not included.</p>
+        <p class="calc-note">Sample estimate with fixed exchange rates. Our lodging is one person sharing a room for two. Pick where you are staying to use your own price. Flights are not included.</p>
 
         <!-- Shown by account.js when logged in: saves the choices above -->
         <form class="save-form" action="/budgets" method="POST" hidden>
@@ -150,6 +200,12 @@
           <input type="hidden" name="destination">
           <input type="hidden" name="days">
           <input type="hidden" name="style">
+          <input type="hidden" name="stayKind">
+          <input type="hidden" name="stayAmount">
+          <input type="hidden" name="stayPer">
+          <input type="hidden" name="stayCurrency">
+          <input type="hidden" name="stayNights">
+          <input type="hidden" name="stayPeople">
           <div class="calc-field">
             <label for="save-name">Budget name (optional)</label>
             <input type="text" id="save-name" name="name" maxlength="60" autocomplete="off">
@@ -173,13 +229,7 @@
         </div>
         <div class="calc-field">
           <label for="convert-from">From</label>
-          <select id="convert-from" autocomplete="off">
-            <option value="USD">USD, U.S. dollar</option>
-            <option value="JPY">JPY, Japanese yen</option>
-            <option value="KRW">KRW, South Korean won</option>
-            <option value="EUR">EUR, Euro</option>
-            <option value="DOP">DOP, Dominican peso</option>
-          </select>
+          <select id="convert-from" autocomplete="off"></select>      <!-- converter.js fills this in -->
         </div>
         <!-- Trades the two currencies -->
         <button type="button" class="convert-swap" aria-label="Swap currencies">
@@ -187,13 +237,7 @@
         </button>
         <div class="calc-field">
           <label for="convert-to">To</label>
-          <select id="convert-to" autocomplete="off">
-            <option value="USD">USD, U.S. dollar</option>
-            <option value="JPY" selected>JPY, Japanese yen</option>
-            <option value="KRW">KRW, South Korean won</option>
-            <option value="EUR">EUR, Euro</option>
-            <option value="DOP">DOP, Dominican peso</option>
-          </select>
+          <select id="convert-to" autocomplete="off"></select>      <!-- converter.js fills this in -->
         </div>
       </form>
 
@@ -208,7 +252,7 @@
     <!-- How the estimates work: picture on one side, words on the other -->
     <section class="page-section split">
       <img
-        src="images/roamlo-budget-phone.png"
+        src="images/roamlo-budget-phone.webp" width="695" height="602"
         alt="Mock phone screen showing a currency conversion and a daily trip budget breakdown"
         loading="lazy"
       >
@@ -243,7 +287,7 @@
     <h2>Sample Daily Costs</h2>
 
     <table class="budget-table">
-      <caption>Example daily budgets for past and future trips (estimates, not live data)</caption>
+      <caption>Example daily budgets for a Standard trip, from cheapest to most expensive (estimates, not live data)</caption>
 
       <!-- Column headings for the budget table -->
       <thead>
@@ -256,38 +300,62 @@
         </tr>
       </thead>
 
-      <!-- Budget information for each destination -->
+      <!-- Places that are not on the landing page. Each name opens the calculator with that place chosen. -->
       <tbody>
         <tr class="featured-trip">
-          <td>Tokyo, Japan</td>
-          <td>JPY (&#165;)</td>
-          <td>&#165;11,000</td>
-          <td>~$73</td>
-          <td>7&ndash;10 days</td>
-        </tr>
-
-        <tr>
-          <td>Seoul, South Korea</td>
-          <td>KRW (&#8361;)</td>
-          <td>&#8361;85,000</td>
-          <td>~$62</td>
-          <td>5&ndash;7 days</td>
-        </tr>
-
-        <tr>
-          <td>Amsterdam, Netherlands</td>
-          <td>EUR (&#8364;)</td>
-          <td>&#8364;95</td>
-          <td>~$102</td>
+          <td><a href="budget.html?destination=hanoi">Hanoi, Vietnam</a></td>
+          <td>VND (&#8363;)</td>
+          <td>&#8363;1,475,000</td>
+          <td>~$56</td>
           <td>4&ndash;6 days</td>
         </tr>
 
         <tr>
-          <td>Santo Domingo, Dominican Republic</td>
-          <td>DOP (RD$)</td>
-          <td>RD$3,700</td>
-          <td>~$63</td>
+          <td><a href="budget.html?destination=lima">Lima, Peru</a></td>
+          <td>PEN (S/)</td>
+          <td>S/310</td>
+          <td>~$90</td>
+          <td>4&ndash;6 days</td>
+        </tr>
+
+        <tr>
+          <td><a href="budget.html?destination=bangkok">Bangkok, Thailand</a></td>
+          <td>THB (&#3647;)</td>
+          <td>&#3647;3,385</td>
+          <td>~$100</td>
           <td>5&ndash;7 days</td>
+        </tr>
+
+        <tr>
+          <td><a href="budget.html?destination=prague">Prague, Czech Republic</a></td>
+          <td>CZK (K&#269;)</td>
+          <td>K&#269; 3,042</td>
+          <td>~$136</td>
+          <td>3&ndash;5 days</td>
+        </tr>
+
+        <tr>
+          <td><a href="budget.html?destination=mexicocity">Mexico City, Mexico</a></td>
+          <td>MXN (MX$)</td>
+          <td>MX$3,948</td>
+          <td>~$201</td>
+          <td>5&ndash;7 days</td>
+        </tr>
+
+        <tr>
+          <td><a href="budget.html?destination=sydney">Sydney, Australia</a></td>
+          <td>AUD (A$)</td>
+          <td>A$307</td>
+          <td>~$203</td>
+          <td>6&ndash;9 days</td>
+        </tr>
+
+        <tr>
+          <td><a href="budget.html?destination=london">London, United Kingdom</a></td>
+          <td>GBP (&#163;)</td>
+          <td>&#163;220</td>
+          <td>~$288</td>
+          <td>4&ndash;6 days</td>
         </tr>
       </tbody>
     </table>

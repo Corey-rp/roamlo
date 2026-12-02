@@ -6,3 +6,6 @@ screenshots/
 
 # Private passwords and secrets
 .env
+
+# Copy of the look before the December 2026 redesign
+backup-old-look/

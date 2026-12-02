@@ -34,8 +34,8 @@ const good = { destination: "tokyo", days: "7", style: "standard", name: "Trip" 
   let all = await rows(); const id = all[0] && all[0].id;
   const [[alice]] = await root.query("SELECT id FROM roamlo.users WHERE username='alice'");
   ok("fake user_id ignored, owner is session", all.length === 1 && all[0].user_id === alice.id);
-  r = await req("GET", "/budgets", undefined, A.c); ok("list shows it, server cost", r.t.includes(id) && r.t.includes("$511") && r.h.get("cache-control") === "no-store");
-  r = await req("GET", "/budgets/" + id, undefined, A.c); ok("open own", r.s === 200 && r.t.includes("$511"));
+  r = await req("GET", "/budgets", undefined, A.c); ok("list shows it, server cost", r.t.includes(id) && r.t.includes("$1,358") && r.h.get("cache-control") === "no-store");
+  r = await req("GET", "/budgets/" + id, undefined, A.c); ok("open own", r.s === 200 && r.t.includes("$1,358"));
   r = await req("POST", "/budgets/" + id, { ...good, csrf: A.k }, A.c); ok("save with no changes is not 404", r.s === 303, r.s);
   r = await req("POST", "/budgets/" + id, { ...good, name: "Renamed", days: "10", csrf: A.k, user_id: "99" }, A.c); ok("change own", r.s === 303 && /saved=1$/.test(r.h.get("location")) && (await rows())[0].name === "Renamed" && (await rows())[0].user_id === alice.id);
   r = await req("POST", "/logout", { csrf: A.k }, A.c); const A2 = await login("alice");
@@ -80,6 +80,72 @@ const good = { destination: "tokyo", days: "7", style: "standard", name: "Trip" 
   { const n = "\u{1F468}\u200D\u{1F469}\u200D\u{1F467} trip"; await req("POST", "/budgets", { ...good, name: n, csrf: A2.k }, A2.c); ok("family emoji kept", (await rows()).some(x => x.name === n)); }
   ok("blank name gets default", (await req("POST", "/budgets", { ...good, name: "  ", csrf: A2.k }, A2.c)).s === 303 && (await rows()).some(x => x.name === "Tokyo, Japan"));
   for (const u of ["' OR 1=1 -- ", "alice'-- ", "alice' #", "\" OR \"\"=\""]) ok("SQLi login " + u, (await req("POST", "/login", { username: u, password: PW })).s === 401);
+  // your own lodging
+  {
+    const own = { stayKind: "rental", stayAmount: "120", stayPer: "night", stayCurrency: "USD", stayNights: "6", stayPeople: "2" };
+    let x = await req("POST", "/budgets", { ...good, ...own, name: "Own stay", csrf: A2.k }, A2.c); const mine = (await rows()).find(b => b.name === "Own stay");
+    ok("own lodging saves", x.s === 303 && mine && mine.stay === '{"kind":"rental","amount":120,"per":"night","currency":"USD","nights":6,"people":2}', mine && mine.stay);
+    x = await req("GET", "/budgets/" + mine.id, undefined, A2.c); ok("own lodging used", x.t.includes("$1,256") && x.t.includes("your rental") && x.t.includes('value="120"') && x.t.includes('<option value="rental" selected>'), x.t.match(/calc-total">[^<]*/));
+    x = await req("POST", "/budgets/" + mine.id, { ...good, ...own, stayKind: "friends", stayAmount: "<script>", name: "Own stay", csrf: A2.k }, A2.c); ok("change to friends", x.s === 303 && (await rows()).find(b => b.id === mine.id).stay === '{"kind":"friends"}');
+    x = await req("POST", "/budgets/" + mine.id, { ...good, name: "Own stay", csrf: A2.k }, A2.c); ok("no stay boxes means our estimate", x.s === 303 && (await rows()).find(b => b.id === mine.id).stay === null);
+    const before = JSON.stringify(await rows());
+    for (const b of [{ stayKind: "constructor" }, { stayKind: "__proto__" }, { stayAmount: "0" }, { stayAmount: "-1" }, { stayAmount: "1e9" }, { stayAmount: "1.001" }, { stayAmount: "" }, { stayAmount: "<b>1</b>" }, { stayPer: "week" }, { stayCurrency: "EUR" }, { stayCurrency: "" }, { stayNights: "0" }, { stayNights: "61" }, { stayNights: "1.5" }, { stayPeople: "0" }, { stayPeople: "21" }, { stayPeople: "-1" }])
+      for (const p of ["/budgets", "/budgets/" + mine.id]) ok("bad lodging " + JSON.stringify(b), (await req("POST", p, { ...good, ...own, ...b, name: "Own stay", csrf: A2.k }, A2.c)).s === 400);
+    for (const q of ["stayKind=rental&stayKind=hotel&stayAmount=5", "stayKind=rental&stayAmount[]=5", "stayKind=rental&stayAmount[constructor]=5", "stayKind[toString]=rental&stayKind=__proto__&stayAmount=5"]) ok("odd lodging form " + q.slice(0, 30), (await req("POST", "/budgets/" + mine.id, q + "&stayPer=night&stayCurrency=USD&stayNights=1&stayPeople=1&destination=tokyo&days=7&style=standard&csrf=" + A2.k, A2.c)).s === 400);
+    ok("bad lodging changed nothing", JSON.stringify(await rows()) === before);
+    ok("bob cannot set alice's lodging", (await req("POST", "/budgets/" + mine.id, { ...good, ...own, csrf: Bb.k }, Bb.c)).s === 404 && JSON.stringify(await rows()) === before);
+    // a changed or broken row in the database never breaks a page and is never trusted
+    for (const bad of ["not json", '{"kind":"rental","amount":-5,"per":"night","currency":"USD","nights":6,"people":2}', '{"kind":"rental","amount":1,"per":"night","currency":"EUR","nights":6,"people":2}', '{"kind":"constructor"}', '{"__proto__":{"kind":"hotel"}}', "<script>alert(1)</script>", "null", "[]"]) {
+      await root.query("UPDATE roamlo.budgets SET stay=? WHERE id=?", [bad, mine.id]); const page = (await req("GET", "/budgets/" + mine.id, undefined, A2.c)), list = await req("GET", "/budgets", undefined, A2.c);
+      ok("broken saved lodging " + bad.slice(0, 20), page.s === 200 && page.t.includes("$1,358") && list.s === 200 && !page.t.includes("<script>alert"));
+    }
+    await root.query("UPDATE roamlo.budgets SET stay=? WHERE id=?", ['{"kind":"hotel","amount":20000,"per":"night","currency":"JPY","nights":7,"people":1}', mine.id]);
+    x = await req("GET", "/budgets/" + mine.id, undefined, A2.c); ok("local money lodging", x.t.includes("your hotel") && x.t.includes("$1,772"), x.t.match(/calc-total">[^<]*/));
+    x = await req("POST", "/budgets/" + mine.id, { ...good, destination: "paris", stayKind: "hotel", stayAmount: "20000", stayPer: "night", stayCurrency: "JPY", stayNights: "7", stayPeople: "1", csrf: A2.k }, A2.c); ok("currency must fit the new place", x.s === 400);
+    ok("tracker plan uses own lodging", (await req("GET", "/tracker/" + mine.id, undefined, A2.c)).t.includes("$1,772.00 planned"));
+    await req("POST", "/budgets/" + mine.id + "/delete", { csrf: A2.k }, A2.c);
+  }
+  // trip tracker: "id" is alice's budget, bob makes his own
+  {
+    const spends = async () => (await root.query("SELECT * FROM roamlo.expenses ORDER BY id"))[0];
+    const T = "/tracker/" + id, e = { category: "food", amount: "1500", currency: "JPY", date: "2026-11-30", note: "Ramen" };
+    let x = await req("POST", T, { ...e, csrf: A2.k, usd: "1", budget_id: missing, id: missing, user_id: "99" }, A2.c);
+    ok("expense saves", x.s === 303 && x.h.get("location") === T, x.s + x.t.slice(0, 80)); let list = await spends();
+    ok("dollars worked out by the server", list.length === 1 && Number(list[0].usd) === Math.round(1500 / 159.64 * 100) / 100 && list[0].budget_id === id && list[0].id !== missing, JSON.stringify(list));
+    x = await req("GET", T, undefined, A2.c); ok("trip page", x.s === 200 && x.t.includes("Ramen") && x.t.includes("$9.40") && x.t.includes("1,500 JPY") && x.t.includes("$1,930.60") && x.h.get("cache-control") === "no-store", x.t.match(/tracker-left[^<]*/g));
+    ok("trip list", (await req("GET", "/tracker", undefined, A2.c)).t.includes("$9.40"));
+    ok("cents kept", (await req("POST", T, { ...e, amount: "0.1", currency: "USD", note: "", csrf: A2.k }, A2.c)).s === 303 && (await req("POST", T, { ...e, amount: "0.20", currency: "USD", note: "", csrf: A2.k }, A2.c)).s === 303 && (await req("GET", T, undefined, A2.c)).t.includes("$9.70 spent"));
+    await req("POST", "/budgets", { ...good, name: "Bobs", csrf: Bb.k }, Bb.c); const bid = (await rows()).find(b => b.name === "Bobs").id; const eid = list[0].id;
+    await req("POST", "/tracker/" + bid, { ...e, note: "Bobs lunch", csrf: Bb.k }, Bb.c); const was = JSON.stringify(await spends());
+    const bobs = (await spends()).find(q => q.note === "Bobs lunch"); ok("bob has his own", bobs && bobs.budget_id === bid);
+    // reaching the other person's trip
+    for (const [n, meth, p, b] of [["open", "GET", T], ["add", "POST", T, e], ["delete", "POST", T + "/" + eid + "/delete", {}], ["delete through own trip", "POST", "/tracker/" + bid + "/" + eid + "/delete", {}], ["own expense on their trip", "POST", T + "/" + bobs.id + "/delete", {}]]) {
+      const y = await req(meth, p, b && { ...b, csrf: Bb.k, user_id: String(alice.id), budget_id: id }, Bb.c), z = await req(meth, p.replace(id, missing).replace(eid, missing), b && { ...b, csrf: Bb.k }, Bb.c);
+      ok("tracker IDOR " + n, y.s === 404 && z.s === 404 && y.t === z.t && !y.t.includes("Ramen"), y.s + " " + z.s);
+    }
+    ok("bob list has no alice", !(await req("GET", "/tracker?user_id=" + alice.id, undefined, Bb.c)).t.includes("Renamed"));
+    for (const p of ["/tracker/0", "/tracker/" + id + "'%20OR%20'1'='1", "/tracker/%27%20OR%201=1--%20", "/tracker/" + id.toUpperCase(), "/tracker/" + id + "%00", "/tracker//" + id, "/tracker/..%2fbudgets"]) ok("odd tracker link " + p.slice(0, 30), (await req("GET", p, undefined, Bb.c)).s >= 400);
+    for (const h of [{ "x-user-id": String(alice.id) }, { "x-original-url": T }, { "x-http-method-override": "GET" }]) ok("tracker header trick", (await req("GET", T, undefined, Bb.c, h)).s === 404);
+    for (const [meth, p] of [["GET", "/tracker"], ["GET", T], ["POST", T], ["POST", T + "/" + eid + "/delete"]]) ok("tracker logged out " + meth, (await req(meth, p, meth === "POST" ? e : undefined)).s === 401);
+    for (const k of [undefined, "", "x", Bb.k, A2.k + "x"]) for (const p of [T, T + "/" + eid + "/delete"]) ok("tracker bad token", (await req("POST", p, { ...e, ...(k === undefined ? {} : { csrf: k }) }, A2.c)).s === 403);
+    for (const h of [{ origin: "https://evil.example" }, { "sec-fetch-site": "cross-site" }]) ok("tracker cross-site", (await req("POST", T, { ...e, csrf: A2.k }, A2.c, h)).s === 403);
+    ok("GET cannot delete", (await req("GET", T + "/" + eid + "/delete", undefined, A2.c)).s === 404); for (const meth of ["PUT", "PATCH", "DELETE"]) ok("tracker " + meth, (await req(meth, T, { ...e, csrf: A2.k }, A2.c)).s >= 400);
+    for (const b of [{ amount: "0" }, { amount: "0.00" }, { amount: "-5" }, { amount: "1e3" }, { amount: "0x10" }, { amount: "1.234" }, { amount: "1,000" }, { amount: "NaN" }, { amount: "Infinity" }, { amount: "" }, { amount: "9999999999" }, { amount: "\u0661" }, { currency: "EUR" }, { currency: "" }, { currency: "constructor" }, { currency: "jpy" }, { category: "constructor" }, { category: "__proto__" }, { category: "" }, { category: "Food" }, { date: "" }, { date: "2026-02-30" }, { date: "2026-13-01" }, { date: "1999-01-01" }, { date: "0000-00-00" }, { date: "2026-11-30'; --" }, { note: "a".repeat(81) }]) ok("bad expense " + JSON.stringify(b).slice(0, 34), (await req("POST", T, { ...e, ...b, csrf: A2.k }, A2.c)).s === 400);
+    for (const q of ["amount=5&amount=6", "amount[]=5", "amount[constructor]=5"]) ok("odd expense form", (await req("POST", T, q + "&category=food&currency=USD&date=2026-11-30&csrf=" + A2.k, A2.c)).s === 400);
+    ok("tracker attacks changed nothing", JSON.stringify(await spends()) === was);
+    for (const n of ["<script>alert(1)</script>", "\"><img src=x onerror=alert(1)>", "'); DROP TABLE expenses;-- ", "${7*7} $&", "\u{1F35C}".repeat(80), "evil\u202Egnp"]) { ok("odd note saves", (await req("POST", T, { ...e, note: n, csrf: A2.k }, A2.c)).s === 303); const want = n.replace(/\u202E/g, "").trim(); const p = (await req("GET", T, undefined, A2.c)).t; ok("note kept and escaped", (await spends()).some(q => q.note === want) && !p.includes("<script>alert") && !p.includes("<img src=x")); }
+    ok("delete own expense", (await req("POST", T + "/" + eid + "/delete", { csrf: A2.k }, A2.c)).s === 303 && !(await spends()).some(q => q.id === eid)); ok("deleting twice is 404", (await req("POST", T + "/" + eid + "/delete", { csrf: A2.k }, A2.c)).s === 404);
+    // limit, also with many at the same moment
+    const many = (await spends()).filter(q => q.budget_id === id).length; for (let i = many; i < 295; i++) await root.query("INSERT INTO roamlo.expenses (id, budget_id, category, amount, currency, usd, spent_on, note) VALUES (UUID(), ?, 'food', 1, 'USD', 1, '2026-11-30', '')", [id]);
+    const burst = await Promise.all(Array.from({ length: 20 }, () => req("POST", T, { ...e, csrf: A2.k }, A2.c))); const total = (await spends()).filter(q => q.budget_id === id).length;
+    ok("max 300 expenses", total === 300 && burst.filter(q => q.s === 303).length === 5, total + " " + burst.map(q => q.s).join()); ok("bob not limited by alice", (await req("POST", "/tracker/" + bid, { ...e, csrf: Bb.k }, Bb.c)).s === 303);
+    // a place taken off the list, and the plan being changed to another currency
+    await root.query("UPDATE roamlo.budgets SET destination='atlantis' WHERE id=?", [bid]); x = await req("GET", "/tracker/" + bid, undefined, Bb.c); ok("unknown place still opens", x.s === 200 && x.t.includes("no longer available") && (await req("GET", "/tracker", undefined, Bb.c)).s === 200 && (await req("POST", "/tracker/" + bid, { ...e, csrf: Bb.k }, Bb.c)).s === 400 && (await req("POST", "/tracker/" + bid, { ...e, currency: "USD", csrf: Bb.k }, Bb.c)).s === 303);
+    ok("deleting a budget deletes its spending", (await req("POST", "/budgets/" + bid + "/delete", { csrf: Bb.k }, Bb.c)).s === 303 && !(await spends()).some(q => q.budget_id === bid));
+    // setup not run again yet
+    await root.query("RENAME TABLE roamlo.expenses TO roamlo.hidden"); for (const p of ["/tracker", T]) { x = await req("GET", p, undefined, A2.c); ok("tracker without its table", x.s === 503 && /not set up yet/.test(x.t)); } ok("rest works without it", (await req("GET", "/budgets", undefined, A2.c)).s === 200); await root.query("RENAME TABLE roamlo.hidden TO roamlo.expenses");
+    { const app = await mysql.createConnection({ host: "127.0.0.1", port: DBPORT, user: "roamlo_app", password: fs.readFileSync(path.join(APP, ".env"), "utf8").match(/DBPASS=(\w+)/)[1], database: "roamlo" }); for (const q of ["UPDATE expenses SET usd=0", "DROP TABLE expenses", "ALTER TABLE expenses ADD x INT", "TRUNCATE expenses"]) ok("app user cannot " + q.slice(0, 12), await app.query(q).then(() => false, err => /denied/i.test(err.message))); await app.end(); }
+  }
   // limit, delete
   for (let i = 0; i < 60; i++) await req("POST", "/budgets", { ...good, csrf: A2.k }, A2.c);
   const mine = (await rows()).filter(x => x.user_id === alice.id).length; ok("max 50", mine === 50, mine);
@@ -88,11 +154,14 @@ const good = { destination: "tokyo", days: "7", style: "standard", name: "Trip" 
   ok("deleted is 404", (await req("GET", "/budgets/" + id, undefined, A2.c)).s === 404);
   ok("GET delete does nothing", (await req("GET", "/budgets/" + (await rows())[0].id + "/delete", undefined, A2.c)).s === 404 && (await rows()).length === 50);
   // cookies
-  const sid = A2.c; for (const c of [sid.slice(0, -2) + "zz", sid.replace(/s%3A./, "s%3AZ"), "roamlo.sid=1", "roamlo.sid=s%3Aadmin.x", "roamlo.sid=s%3A" + "a".repeat(32)]) ok("edited cookie", (await req("GET", "/budgets", undefined, c)).s === 401);
-  clock(2.5); ok("expired session", (await req("GET", "/budgets", undefined, A2.c)).s === 401); clock(0);
+  const sid = A2.c; for (const c of [sid.slice(0, -2) + (sid.endsWith("zz") ? "yy" : "zz"), sid.replace(/s%3A(.)/, (all, first) => "s%3A" + (first === "Z" ? "Y" : "Z")), "roamlo.sid=1", "roamlo.sid=s%3Aadmin.x", "roamlo.sid=s%3A" + "a".repeat(32)]) { const status = (await req("GET", "/budgets", undefined, c)).s; ok("edited cookie", status === 401, status + " " + c.slice(0, 14)); }
+  clock(2.5); ok("still logged in after hours of use", (await req("GET", "/budgets", undefined, A2.c)).s === 200);
+  clock(2.5 + 23); ok("still logged in a day after the login, while used", (await req("GET", "/budgets", undefined, A2.c)).s === 200);
+  clock(2.5 + 23 + 24.1); ok("forgotten after a day unused", (await req("GET", "/budgets", undefined, A2.c)).s === 401); clock(0);
+  { const r = await req("POST", "/login", { username: "bob", password: PW }); const set = r.h.get("set-cookie") || ""; ok("cookie ends when the browser closes", /roamlo\.sid=/.test(set) && !/expires|max-age/i.test(set) && /httponly/i.test(set) && /samesite=lax/i.test(set), set.replace(/=[^;]+/, "=...")); }
   // headers, files
   for (const p of ["/index.html", "/budgets", "/me", "/login.html", "/style.css", "/nope"]) { const x = await req("GET", p); ok("headers " + p, (/frame-ancestors 'none'/.test(x.h.get("content-security-policy"))) && x.h.get("x-content-type-options") === "nosniff" && !x.h.get("x-powered-by")); }
-  for (const p of ["/.env", "/server.js", "/setup.js", "/setup.sql", "/../.env", "/..%2f.env", "/%2e%2e/.env", "/..%5c.env", "/package.json", "/budgetRoutes.js"]) { const x = await req("GET", p); ok("private file " + p, x.s >= 400 && !/DBPASS/.test(x.t), x.s); }
+  for (const p of ["/.env", "/server.js", "/setup.js", "/setup.sql", "/../.env", "/..%2f.env", "/%2e%2e/.env", "/..%5c.env", "/package.json", "/budgetRoutes.js", "/trackerRoutes.js", "/accountPages.js"]) { const x = await req("GET", p); ok("private file " + p, x.s >= 400 && !/DBPASS/.test(x.t), x.s); }
   // only this computer
   const lan = Object.values(os.networkInterfaces()).flat().filter(x => x.family === "IPv4" && !x.internal).map(x => x.address);
   for (const a of lan) ok("not reachable via " + a.replace(/\d+$/, "x"), await new Promise(res => { const s = net.connect({ host: a, port: PORT, timeout: 1500 }); s.on("connect", () => { s.destroy(); res(false); }); s.on("error", () => res(true)); s.on("timeout", () => { s.destroy(); res(true); }); }));
@@ -113,12 +182,12 @@ const good = { destination: "tokyo", days: "7", style: "standard", name: "Trip" 
   // exchange rates
   const rate = async () => JSON.parse((await req("GET", "/rates")).t); const asked = () => Number(fs.readFileSync(path.join(FOLDER, "asked.txt"), "utf8"));
   const fresh = async mode => { put("rates.txt", mode); await stop(); await start(); return rate(); };
-  let v = await rate(); ok("live rates, oldest date shown", v.live && v.source === "Frankfurter" && v.rates.JPY === 159.64 && v.date === new Date(Date.now() - 86400000).toISOString().slice(0, 10) && Object.keys(v.rates).length === 4);
+  let v = await rate(); ok("live rates, oldest date shown", v.live && v.source === "Frankfurter" && v.rates.JPY === 159.64 && v.date === new Date(Date.now() - 86400000).toISOString().slice(0, 10) && Object.keys(v.rates).length === 40);
   await Promise.all(Array.from({ length: 30 }, rate)); ok("service asked once for many visitors", asked() === 1, asked());
   clock(7); put("rates.txt", "nonsense"); await rate(); await sleep(300); v = await rate(); ok("nonsense rates refused, last good kept", v.live && v.rates.JPY === 159.64 && !JSON.stringify(v).includes("<"));
   clock(8); put("rates.txt", "backup"); await rate(); await sleep(300); v = await rate(); ok("backup service used", v.source === "Rates By Exchange Rate API" && v.rates.JPY === 160 && v.label === "");
-  put("rates.txt", "down"); clock(24 * 9); await rate(); await sleep(300); v = await rate(); ok("rates over a week old are not called live", !v.live && v.rates.JPY === 151.5); clock(0);
-  v = await fresh("down"); ok("both down: sample rates", !v.live && v.rates.JPY === 151.5 && v.sourceUrl === "");
+  put("rates.txt", "down"); clock(24 * 9); await rate(); await sleep(300); v = await rate(); ok("rates over a week old are not called live", !v.live && v.rates.JPY === 159.8); clock(0);
+  v = await fresh("down"); ok("both down: sample rates", !v.live && v.rates.JPY === 159.8 && v.sourceUrl === "");
   { const n = asked(); await rate(); await rate(); ok("waits before trying again", asked() === n); }
   for (const mode of ["nonsense", "old", "baddate", "huge"]) { v = await fresh(mode); ok("refused: " + mode, !v.live); }
   ok("provider text cannot add log lines", !/^fake log line/m.test(log)); v = await fresh("good"); ok("works again", v.live);
@@ -154,6 +223,16 @@ const good = { destination: "tokyo", days: "7", style: "standard", name: "Trip" 
   ok("server used limited user", !/root user/.test(log) && /Connected to the roamlo/.test(log));
   for (const q of ["DROP TABLE roamlo.budgets", "DELETE FROM roamlo.users", "UPDATE roamlo.users SET username='x'", "SELECT user FROM mysql.user", "CREATE DATABASE evil", "SELECT * FROM private.secret", "SELECT LOAD_FILE('C:/Windows/win.ini') IS NOT NULL AS x", "CREATE USER z"]) { let d = true; try { const [v] = await app.query(q); d = /LOAD_FILE/.test(q) && v[0].x === 0; } catch {} ok("db user cannot: " + q.slice(0, 40), d); }
   ok("no stack traces shown, server alive", (await req("GET", "/me")).s === 200);
+  // an older database without the lodging column: friendly page, then npm run setup adds it and keeps the data
+  {
+    const A4 = await login("alice"); await root.query("ALTER TABLE roamlo.budgets DROP COLUMN stay"); const count = (await rows()).length;
+    for (const p of ["/budgets", "/tracker"]) { const x = await req("GET", p, undefined, A4.c); ok("old database " + p, x.s === 503 && /being updated|not set up yet/.test(x.t) && !/ER_BAD_FIELD|Unknown column/.test(x.t), x.s + x.t.slice(0, 300)); }
+    ok("old database save", (await req("POST", "/budgets", { ...good, csrf: A4.k }, A4.c)).s === 503 && (await rows()).length === count);
+    const { spawnSync } = require("child_process"); const again = spawnSync(process.execPath, ["setup.js"], { cwd: APP, env: { ...process.env, ROOTPASS: process.env.TEST_ROOTPASS }, encoding: "utf8" });
+    ok("setup again adds the column", again.status === 0 && (await rows()).length === count && (await rows()).every(b => b.stay === null), again.stdout + again.stderr);
+    const twice = spawnSync(process.execPath, ["setup.js"], { cwd: APP, env: { ...process.env, ROOTPASS: process.env.TEST_ROOTPASS }, encoding: "utf8" }); ok("setup can run twice", twice.status === 0, twice.stdout + twice.stderr);
+    await stop(); await start(); const A3 = await login("alice"); ok("works after setup", (await req("GET", "/budgets", undefined, A3.c)).s === 200 && (await req("POST", "/budgets", { ...good, stayKind: "hostel", stayAmount: "30", stayPer: "night", stayCurrency: "USD", stayNights: "7", stayPeople: "1", csrf: A3.k }, A3.c)).s === 303 && (await rows()).some(b => b.stay === '{"kind":"hostel","amount":30,"per":"night","currency":"USD","nights":7,"people":1}'));
+  }
   await app.end(); await root.query("DELETE FROM roamlo.users"); ok("deleting users deletes budgets", (await rows()).length === 0); await root.end(); await stop();
   console.log(pass + " passed, " + fail + " failed");
   process.exitCode = fail ? 1 : 0;

@@ -10,6 +10,7 @@ const mysql = require("mysql2");      // MySQL driver
 const { passwordProblem } = require("./passwordRules");   // our rules for new passwords
 const security = require("./security");   // page headers, form protection, login limits
 const budgetRoutes = require("./budgetRoutes");   // saved budgets
+const trackerRoutes = require("./trackerRoutes");   // spending on each trip
 const { getRates } = require("./rates");   // live exchange rates
 
 const app = express();                // creates the web server app
@@ -32,7 +33,15 @@ app.use((req, res, next) => {
 // Reads form data sent with method="POST" into req.body
 app.use(express.urlencoded({ extended: false }));
 // Serves every file in the public folder (index.html, login.html, style.css, images...)
-app.use(express.static(path.join(__dirname, "public")));
+app.use(express.static(path.join(__dirname, "public"), {
+  setHeaders(res, filePath) {
+    // Pictures rarely change, so browsers may keep them for a day. Everything else is checked each time,
+    // which is fast because unchanged files get a short "not modified" answer.
+    if (filePath.includes(path.sep + "images" + path.sep)) {
+      res.set("Cache-Control", "public, max-age=86400");
+    }
+  }
+}));
 
 // Refuses forms sent from other websites (renderPage is further down this file)
 app.use((req, res, next) => {
@@ -50,8 +59,11 @@ app.use((req, res, next) => {
 // ===== Sessions =====
 // A session is how the server remembers someone between pages. The browser only holds a
 // cookie with a random ID; the username stays in the server's memory.
+// Someone stays logged in until they close the browser or click Log out: the cookie has no end date,
+// so the browser deletes it when it closes.
 const sessionCookieName = "roamlo.sid";
-const sessionLength = 2 * 60 * 60 * 1000;   // 2 hours in milliseconds
+const unusedLimit = 24 * 60 * 60 * 1000;   // the server forgets a login nobody has used for 24 hours
+const sessionStore = new session.MemoryStore();
 const sessionCookie = {
   httpOnly: true,       // JavaScript in the browser cannot read the cookie
   sameSite: "lax"       // other websites cannot send it along with their own POST forms
@@ -64,16 +76,31 @@ app.use(session({
   secret: process.env.SESSION_SECRET || crypt.randomBytes(32).toString("hex"),
   resave: false,               // do not save again when nothing changed
   saveUninitialized: false,    // no cookie until someone logs in
-  cookie: { ...sessionCookie, maxAge: sessionLength }   // the browser drops the cookie after 2 hours
+  store: sessionStore,
+  cookie: sessionCookie        // no maxAge, so it ends when the browser closes
 }));
 
-// The server checks the 2 hours too, so a copied cookie cannot be kept alive by using it
+// A login that has not been used for 24 hours is forgotten. Using the site keeps it going.
 app.use((req, res, next) => {
-  if (req.session.userId && Date.now() - req.session.loginAt >= sessionLength) {
-    return req.session.regenerate(next);   // swap in a fresh, logged-out session
+  if (req.session.userId) {
+    if (Date.now() - (req.session.lastSeen || req.session.loginAt) >= unusedLimit) {
+      return req.session.regenerate(next);   // swap in a fresh, logged-out session
+    }
+    req.session.lastSeen = Date.now();
   }
   next();
 });
+
+// Once an hour, remove forgotten logins from memory (nobody can use them anyway)
+setInterval(() => {
+  sessionStore.all((err, sessions) => {
+    for (const [id, saved] of Object.entries(sessions || {})) {
+      if (Date.now() - (saved.lastSeen || saved.loginAt || 0) >= unusedLimit) {
+        sessionStore.destroy(id, () => {});
+      }
+    }
+  });
+}, 60 * 60 * 1000).unref();      // unref lets the server stop normally
 
 // ===== Database connection =====
 // Passwords come from environment variables (or the private .env file), never from the code.
@@ -150,53 +177,84 @@ function renderPage(heading, message, linkHref, linkText) {
 
   <link rel="icon" href="/favicon.svg">        <!-- Browser tab icon -->
   <link rel="stylesheet" href="/style.css">    <!-- Shared colors and the theme toggle -->
+  <link rel="stylesheet" href="/site.css">     <!-- Top bar and shared look -->
+  <link rel="stylesheet" href="/scene.css">    <!-- The mountain scene -->
   <link rel="stylesheet" href="/auth.css">     <!-- Layout for the login and register pages -->
   <script src="/script.js"></script>           <!-- Loads the light / dark mode script -->
+  <script src="/cursor.js"></script>           <!-- The little plane that follows the mouse -->
+  <script src="/account.js"></script>          <!-- Shows the username and Log out button -->
+  <script src="/auth.js"></script>             <!-- The moving parts of this page -->
 </head>
 
-<body class="auth-body">
+<body class="site-body auth-body">
 
   <!-- Lets keyboard users jump past the top bar -->
   <a class="skip-link" href="#main">Skip to content</a>
 
+  <!-- The same mountain scene as Home, behind everything. It stays still while the page scrolls. -->
+  <div class="auth-scene">
+    <img class="scene scene-sky" src="/images/scene-sky.jpg" alt="">
+    <div class="scene-stars"></div>
+    <div class="scene-shade"></div>
+    <p class="scene-word" aria-hidden="true">RoamLo</p>
+    <img
+      class="scene scene-land"
+      src="/images/scene-land.webp"
+      srcset="/images/scene-land-small.webp 1000w, /images/scene-land.webp 1672w"
+      sizes="(max-aspect-ratio: 9/7) 129vh, 100vw"
+      alt=""
+    >
+    <div class="auth-shade"></div>
+  </div>
+
   <div class="auth-shell">
 
-    <!-- Photo area: full screen on desktop, a band at the top on phones -->
-    <header class="auth-hero">
-      <img
-        class="auth-photo"
-        src="/images/coast.jpg"
-        srcset="/images/coast-small.jpg 1000w, /images/coast.jpg 1672w"
-        sizes="100vw"
-        alt="Afternoon view of a forested mountain above a small beach and turquoise bay"
-      >
-      <div class="auth-scrim"></div>      <!-- Navy shade so white text on the photo is readable -->
-
-      <!-- Top bar with a link home and the theme toggle -->
-      <div class="auth-top">
-        <a class="auth-home" href="/index.html">&larr; Home</a>
-        <button type="button" class="theme-toggle">Dark mode</button>      <!-- Button that switches between light and dark mode -->
+    <!-- Top bar: name, account area, theme toggle and page links -->
+    <nav class="home-top" aria-label="Main">
+      <!-- Page links. On phones this row slides sideways. -->
+      <div class="home-links">
+        <a href="/index.html">Home</a>
+        <a href="/budget.html">Trip budgets</a>
+        <a href="/compare.html">Compare</a>
+        <a href="/surprise.html">Surprise me</a>
+        <a href="/when.html">When to go</a>
+        <a href="/savings.html">Savings goal</a>
+        <a href="/packing.html">Packing list</a>
+        <a href="/tracker">Trip tracker</a>
+        <a href="/about.html">About</a>
       </div>
 
-      <!-- RoamLo wordmark and tagline on the photo -->
-      <div class="auth-brand">
-        <p class="auth-logo">RoamLo</p>
-        <p class="auth-tagline">Travel plans that fit your budget.</p>
+      <a class="login-link" href="/login.html">Log in</a>      <!-- Link to the login page, hidden after logging in -->
+
+      <!-- Shown by account.js only when someone is logged in -->
+      <div class="account-box" hidden>
+        <p class="account-name"></p>      <!-- account.js fills in the username -->
+        <p class="account-link"><a href="/budgets">My budgets</a></p>
+        <!-- Logging out uses POST so a link on another website cannot log people out -->
+        <form action="/logout" method="POST">
+          <input type="hidden" name="csrf">      <!-- account.js fills in the secret form token -->
+          <button type="submit" class="logout-button">Log out</button>
+        </form>
       </div>
-    </header>
+
+      <button type="button" class="theme-toggle">Dark mode</button>      <!-- Button that switches between light and dark mode -->
+    </nav>
 
     <!-- Main content with the server's message and one link -->
     <main class="auth-main" id="main">
-      <section class="auth-panel">
+      <section class="auth-ticket auth-message">
+        <div class="auth-panel">
         <h1>${heading}</h1>                                  <!-- The main message, e.g. "You have logged in successfully" -->
         <p class="auth-intro">${message}</p>                 <!-- One extra sentence of detail -->
         <a class="auth-button" href="${linkHref}">${linkText}</a>   <!-- The one next step, e.g. "Log in" -->
+        </div>
       </section>
     </main>
 
     <!-- Footer section with project information and the picture note -->
-    <footer class="auth-footer">
-      <p>RoamLo, a class project by Corey Richards. Pictures are AI-made scenes, not real locations.</p>
+    <footer class="home-footer auth-footer">
+      <p>RoamLo, a semester-long class project by Corey Richards.</p>
+      <p>Place pictures are AI-made scenes, not real locations.</p>
     </footer>
 
   </div>
@@ -372,7 +430,8 @@ app.post("/login", (req, res) => {
         // Remember who this is. The password is never stored in the session.
         req.session.userId = user.id;
         req.session.username = user.username;
-        req.session.loginAt = Date.now();   // used for the 2 hour limit
+        req.session.loginAt = Date.now();   // when they logged in
+        req.session.lastSeen = Date.now();  // used for the 24 hour limit
         req.session.csrfToken = security.newToken();   // secret token for this person's forms
 
         // Success message required by the assignment (username is escaped before going into HTML)
@@ -441,6 +500,9 @@ app.get("/rates", async (req, res) => {
 
 // ===== Saved budgets =====
 app.use("/budgets", budgetRoutes({ conn, escapeHtml, renderPage, sendServerError }));
+
+// ===== Trip tracker =====
+app.use("/tracker", trackerRoutes({ conn, escapeHtml, renderPage, sendServerError }));
 
 // ===== Page not found =====
 // Reached only when nothing above answered
