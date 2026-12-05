@@ -107,8 +107,11 @@ main {
   overflow-wrap: anywhere;
 }
 
-/* Log out button, same pill shape as the theme toggle */
+/* Log out link, drawn as a pill like the theme toggle */
 .logout-button {
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
   padding: 6px 14px;
   font-family: inherit;
   font-size: 0.85rem;
@@ -695,4 +698,42 @@ html.is-changing-theme::view-transition-new(root) {
   .auth-button {
     transition: none;
   }
+}
+
+/* ===== Profile page (/profile) ===== */
+/* First thing on the page, so no big gap above it */
+.profile {
+  max-width: 640px;
+  margin-top: 0;
+}
+
+/* Label on the left, value on the right, in a card like the saved budgets list */
+.profile-list {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 12px 32px;
+  margin: 16px 0 28px;
+  padding: 20px 24px;
+  background-color: var(--card-bg);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+/* Labels use the normal text color so they stay easy to read on the card */
+.profile-list dt {
+  color: var(--box-text);
+}
+
+.profile-list dd {
+  margin: 0;
+  font-weight: bold;
+  overflow-wrap: anywhere;
+}
+
+/* My budgets and Log out side by side */
+.profile-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  align-items: center;
 }

@@ -39,4 +39,4 @@ If MySQL is not running, the pages still load but register and login show an err
 - `tests/` holds the tests. Run them with `npm test`. They use a temporary MySQL server and never touch your real data.
 - `public/` holds the website (HTML, CSS, JavaScript and images).
 
-All pictures were made with AI (OpenAI image generation through the Codex CLI). Each place has a picture in `public/images` (`<place>.jpg`, 1536 px, and `<place>-small.jpg`, 900 px). The landmark pictures show real landmarks, but they are AI images, not photos. The Bali picture copies a well-known photo trick at Lempuyang Temple: the reflection is not real water.
+Each place has a picture in `public/images` (`<place>.jpg`, 1536 px, and `<place>-small.jpg`, 900 px).

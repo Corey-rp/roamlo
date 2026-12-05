@@ -61,6 +61,12 @@ const good = { destination: "tokyo", days: "7", style: "standard", name: "Trip" 
     for (const p of ["/budgets", "/login", "/register", "/logout"]) ok("cross-site " + JSON.stringify(h) + p, (await req("POST", p, { ...good, csrf: Bb.k, username: "alice", password: PW }, Bb.c, h)).s === 403);
   ok("logout without token refused", (await req("POST", "/logout", {}, Bb.c)).s === 403 && JSON.parse((await req("GET", "/me", undefined, Bb.c)).t).loggedIn);
   ok("/me not readable cross-site", !(await req("GET", "/me", undefined, Bb.c, { origin: "https://evil.example" })).h.get("access-control-allow-origin"));
+  // profile page and the Log out link
+  r = await req("GET", "/profile"); ok("profile needs login", r.s === 401 && r.t.includes("Please log in first"));
+  r = await req("GET", "/profile", undefined, Bb.c); ok("profile shows the session username", r.s === 200 && r.t.includes("Hi, bob") && r.t.includes("<dd>bob</dd>") && r.h.get("cache-control") === "no-store", r.s);
+  ok("logout link from another site only asks", (await req("GET", "/logout", undefined, Bb.c, { "sec-fetch-site": "cross-site" })).t.includes("Log out of RoamLo?") && JSON.parse((await req("GET", "/me", undefined, Bb.c)).t).loggedIn);
+  const C = await login("carol"); r = await req("GET", "/logout", undefined, C.c, { "sec-fetch-site": "same-origin" });
+  ok("logout link ends the session", r.t.includes("You have logged out") && r.h.get("cache-control") === "no-store" && !JSON.parse((await req("GET", "/me", undefined, C.c)).t).loggedIn && (await req("GET", "/profile", undefined, C.c)).s === 401);
   ok("nothing changed by attacks", JSON.stringify(await rows()) === before);
   // bad values
   const bads = [{ days: "-5" }, { days: "0" }, { days: "61" }, { days: "9999" }, { days: "7.5" }, { days: "1e1" }, { days: " 7" }, { days: "0x7" }, { days: "\u0667" }, { days: "" }, { destination: "hacked" }, { destination: "constructor" }, { destination: "__proto__" }, { destination: "toString" }, { destination: "" }, { destination: "Tokyo" }, { style: "hacked" }, { style: "__proto__" }, { style: "hasOwnProperty" }, { name: "x".repeat(61) }, { name: "\u{1F30D}".repeat(61) }];

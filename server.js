@@ -11,6 +11,7 @@ const { passwordProblem } = require("./passwordRules");   // our rules for new p
 const security = require("./security");   // page headers, form protection, login limits
 const budgetRoutes = require("./budgetRoutes");   // saved budgets
 const trackerRoutes = require("./trackerRoutes");   // spending on each trip
+const { accountPages } = require("./accountPages");   // shared page layout and the login check
 const { getRates } = require("./rates");   // live exchange rates
 
 const app = express();                // creates the web server app
@@ -457,20 +458,66 @@ app.get("/me", (req, res) => {
   res.json({ loggedIn: false });
 });
 
-// ===== Logout route =====
-// Receives the Log out button's form
-app.post("/logout", (req, res) => {
-  // Only this person's own Log out button has the right token
-  if (req.session.userId && !security.hasValidToken(req)) {
-    return res.status(403).send(renderPage(
-      "That form has expired.",
-      "You are still logged in. Go back to home, refresh the page and try again.",
-      "/index.html",
-      "Back to home"
-    ));
-  }
+// The shared layout and login check used by the private pages
+const pages = accountPages({ escapeHtml, renderPage });
 
-  // Delete the session on the server, so the old cookie stops working everywhere
+// ===== Profile page (/profile) =====
+// Shows the username that was saved in the session at login (req.session.username).
+// checkVisitor sends anyone who is not logged in to a "Please log in first" page.
+app.get("/profile", pages.checkVisitor("Profiles", "/index.html", "Back to home"), (req, res) => {
+  // Two extra facts from the database: when the account was made and how many budgets it has.
+  // The ? is filled in by mysql2, so the ID can never change the query.
+  conn.query(
+    "SELECT created_at, (SELECT COUNT(*) FROM budgets WHERE user_id = users.id) AS budgetCount FROM users WHERE id = ?",
+    [req.session.userId],
+    (err, rows) => {
+      if (err) {
+        return sendServerError(res, err, "/index.html");
+      }
+      const user = rows[0] || {};
+
+      // Turns a date into text like "Dec 4, 2026, 3:15 PM"
+      const showDate = date => new Date(date).toLocaleString("en-US", { dateStyle: "medium", timeStyle: "short" });
+      const count = Number(user.budgetCount || 0);
+
+      // The username comes from the session, not the database. escapeHtml stops it from running as code.
+      res.send(pages.sitePage(req, {
+        title: "Hi, " + req.session.username,
+        tagline: "Your RoamLo profile",
+        current: "/profile",
+        photo: "tokyo",
+        content: `
+    <!-- Account details. Everything here is private to the logged in user. -->
+    <section class="page-section profile" aria-labelledby="profile-heading">
+      <h2 id="profile-heading">Your account</h2>
+      <dl class="profile-list">
+        <dt>Username</dt>
+        <dd>${escapeHtml(req.session.username)}</dd>
+        <dt>Logged in since</dt>
+        <dd>${escapeHtml(showDate(req.session.loginAt))}</dd>
+        ${user.created_at ? `<dt>Member since</dt>
+        <dd>${escapeHtml(showDate(user.created_at))}</dd>` : ""}
+        <dt>Saved budgets</dt>
+        <dd>${count}</dd>
+      </dl>
+      <p class="profile-links">
+        <a class="primary-button" href="/budgets">My budgets</a>
+        <!-- This link goes to the /logout route below, which destroys the session -->
+        <a class="logout-button" href="/logout">Log out</a>
+      </p>
+      <p class="soft">You stay logged in until you close the browser or log out.</p>
+    </section>`
+      }));
+    }
+  );
+});
+
+// ===== Logout routes (/logout) =====
+// Deletes the session on the server and removes the cookie from the browser.
+// Shared by the Log out link (GET) and the older Log out form (POST).
+function endSession(req, res) {
+  // destroy() removes everything saved in the session (user ID, username, form token),
+  // so the old cookie stops working everywhere
   req.session.destroy(err => {
     if (err) {
       return sendServerError(res, err, "/index.html");
@@ -485,6 +532,38 @@ app.post("/logout", (req, res) => {
       "Log in"
     ));
   });
+}
+
+// Clicking the Log out link comes here
+app.get("/logout", (req, res) => {
+  res.set("Cache-Control", "no-store");   // the browser must ask the server every time, never reuse an old answer
+
+  // A link on another website could also point here. In that case nothing is ended yet:
+  // the visitor gets a page with our own Log out link to click instead.
+  // (Browsers send Sec-Fetch-Site themselves, and a web page cannot fake it.)
+  if (req.session.userId && !security.isFromOurSite(req)) {
+    return res.send(renderPage(
+      "Log out of RoamLo?",
+      "Another website sent you here. Click below if you really want to log out.",
+      "/logout",
+      "Log out"
+    ));
+  }
+  endSession(req, res);
+});
+
+// The older Log out form still works
+app.post("/logout", (req, res) => {
+  // Only this person's own Log out form has the right token
+  if (req.session.userId && !security.hasValidToken(req)) {
+    return res.status(403).send(renderPage(
+      "That form has expired.",
+      "You are still logged in. Go back to home, refresh the page and try again.",
+      "/index.html",
+      "Back to home"
+    ));
+  }
+  endSession(req, res);
 });
 
 // ===== Exchange rates =====

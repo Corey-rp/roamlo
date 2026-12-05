@@ -1,4 +1,4 @@
-// Shared by the private pages (saved budgets and trip tracker): the page layout and the checks before every request
+// Shared by the private pages (saved budgets, trip tracker and profile): the page layout and the checks before every request
 
 const { hasValidToken } = require("./security");
 const math = require("./public/budgetMath");
@@ -95,10 +95,9 @@ function accountPages({ escapeHtml, renderPage }) {
       <div class="account-box">
         <p class="account-name">Logged in as ${escapeHtml(req.session.username)}</p>
         <p class="account-link"><a href="/budgets"${current === "/budgets" ? ` aria-current="page"` : ""}>My budgets</a></p>
-        <form action="/logout" method="POST">
-          ${tokenField(req)}
-          <button type="submit" class="logout-button">Log out</button>
-        </form>
+        <p class="account-link"><a href="/profile"${current === "/profile" ? ` aria-current="page"` : ""}>Profile</a></p>
+        <!-- Log out is a plain link to /logout, which ends the session on the server -->
+        <a class="logout-button" href="/logout">Log out</a>
       </div>
 
       <button type="button" class="theme-toggle">Dark mode</button>      <!-- Button that switches between light and dark mode -->

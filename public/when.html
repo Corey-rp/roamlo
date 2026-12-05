@@ -46,11 +46,9 @@
       <div class="account-box" hidden>
         <p class="account-name"></p>      <!-- account.js fills in the username -->
         <p class="account-link"><a href="/budgets">My budgets</a></p>
-        <!-- Logging out uses POST so a link on another website cannot log people out -->
-        <form action="/logout" method="POST">
-          <input type="hidden" name="csrf">      <!-- account.js fills in the secret form token -->
-          <button type="submit" class="logout-button">Log out</button>
-        </form>
+        <p class="account-link"><a href="/profile">Profile</a></p>      <!-- Shows the username saved in the session -->
+        <!-- Log out is a plain link to /logout, which ends the session on the server -->
+        <a class="logout-button" href="/logout">Log out</a>
       </div>
 
       <button type="button" class="theme-toggle">Dark mode</button>      <!-- Button that switches between light and dark mode -->
