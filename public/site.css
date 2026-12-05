@@ -1,6 +1,26 @@
 /* Shared look for Home, Trip budgets, My budgets and About: variables, top bar, page header, buttons, footer */
 /* Pages load style.css first, so its color variables and form styles still apply */
 
+/* ===== RoamLo color palette =====
+   These are the colors the whole site is built from. The variables below use them.
+
+   Navy          #0b1f3a   main text, the top band, the logo background
+   Cloud white   #f7f9fc   page background (light mode)
+   Snow          #f5f8fc   text on photos and on navy, the logo mountain
+   Sky blue      #4fa3ff   accent: buttons and highlights
+   Link blue     #175bb0   links and keyboard focus outlines
+   Slate         #4d5b6e   softer text, like notes and captions
+   Mist          #cfd8e4   thin lines between items
+   Night         #0f1724   page background (dark mode)
+   Moonlight     #e3ecf7   main text (dark mode)
+
+   The About page uses Cloud white for its background and Navy for its text
+   (see body.site-body below), and the logo uses Navy and Snow.
+
+   ===== Fonts =====
+   Outfit (from Google Fonts) for headings and body text: round and friendly, easy to read.
+   If it cannot load, the browser falls back to Segoe UI, then Arial. */
+
 /* ===== Look variables ===== */
 /* Light mode colors (the default) */
 :root {
@@ -559,6 +579,24 @@ body.site-body {
 
 .plain-list li:last-child {
   border-bottom: 0;
+}
+
+/* ===== About page logo ===== */
+/* The logo sits above the project facts */
+.about-logo {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  margin: 0 0 16px;
+}
+
+.about-logo img {
+  border-radius: 20px;      /* rounded square, same as the browser tab icon */
+}
+
+.about-logo figcaption {
+  font-weight: 600;
+  color: var(--home-muted);
 }
 
 /* ===== Currency converter ===== */
