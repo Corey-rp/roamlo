@@ -122,10 +122,9 @@ function accountPages({ escapeHtml, renderPage }) {
 
   </main>
 
-  <!-- Footer section with project information and the picture note -->
+  <!-- Footer section with project information -->
   <footer class="home-footer">
     <p>RoamLo, a semester-long class project by Corey Richards.</p>
-    <p>Place pictures are AI-made scenes, not real locations.</p>
   </footer>
 
 </body>

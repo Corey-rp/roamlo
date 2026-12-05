@@ -6,8 +6,8 @@ document.addEventListener("DOMContentLoaded", function () {
   var calm = window.matchMedia("(prefers-reduced-motion: reduce)");
   var hasMouse = window.matchMedia("(hover: hover) and (pointer: fine)").matches;
 
-  // Pictures we have. Places that are not here get a card without a picture.
-  var photos = ["tokyo", "seoul", "marrakech", "capetown"];
+  // Every place has a picture (images/<place>.jpg and <place>-small.jpg)
+  var photos = Object.keys(destinations);
 
   // "Tokyo, Japan" to "Tokyo"
   function city(key) {

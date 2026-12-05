@@ -8,7 +8,7 @@ document.addEventListener("DOMContentLoaded", function () {
   var button = document.querySelector(".surprise-go");
   var calm = window.matchMedia("(prefers-reduced-motion: reduce)");
   var letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
-  var photos = ["tokyo", "seoul", "marrakech", "capetown"];      // pictures we have
+  var photos = Object.keys(destinations);      // every place has a picture
   var lastPick = "";
   var turn = 0;
 

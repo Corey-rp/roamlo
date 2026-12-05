@@ -198,3 +198,11 @@ test("your own lodging replaces the estimate", () => {
   const plain = math.calculateBudget("tokyo", "standard", 7);
   assert.strictEqual(math.calculateBudget("tokyo", "standard", 7, { kind: "friends" }).tripUsd, plain.tripUsd - plain.rows[0].tripUsd);
 });
+
+test("every place has a big and a small picture", () => {
+  for (const key of Object.keys(math.destinations)) {
+    for (const file of [key + ".jpg", key + "-small.jpg"]) {
+      assert.ok(fs.existsSync(path.join(__dirname, "..", "public", "images", file)), "missing public/images/" + file);
+    }
+  }
+});

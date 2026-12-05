@@ -22,8 +22,8 @@ document.addEventListener("DOMContentLoaded", function () {
     rollTo(document.querySelector(".calc-total"), text);
   }
 
-  // Fades the photo in the page header to the chosen place. Places without a picture show the coast.
-  var placePhotos = ["tokyo", "seoul", "marrakech", "capetown"];
+  // Fades the photo in the page header to the chosen place. Every place has a picture; the coast is a backup.
+  var placePhotos = Object.keys(destinations);
   var shownPhoto = "tokyo";      // the one already in budget.html
   function showPhoto(destinationKey) {
     var name = placePhotos.includes(destinationKey) ? destinationKey : "coast";
